@@ -2,7 +2,9 @@
 local M = {}
 
 local TOLERANCE = 1e-9
-local DIR = "MortemQOL"
+local DIR = "MortemQOLPlus"
+-- Stop appending to a log once it passes this size.
+local MAX_LOG_BYTES = 5 * 1024 * 1024
 
 local counts = { match = 0, mismatch = 0, approximate = 0 }
 local pending = nil
@@ -11,7 +13,10 @@ local money_pending = nil
 
 function M._write(file, text)
   love.filesystem.createDirectory(DIR)
-  love.filesystem.append(DIR .. "/" .. file, text)
+  local path = DIR .. "/" .. file
+  local info = love.filesystem.getInfo and love.filesystem.getInfo(path)
+  if info and info.size and info.size > MAX_LOG_BYTES then return end
+  love.filesystem.append(path, text)
 end
 
 local function is_infinite(x)

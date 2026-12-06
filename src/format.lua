@@ -52,25 +52,33 @@ function M.positive(x)
 end
 
 local REASONS = {
-  hidden_card = "A face-down card is in hand, so its effect is unknown.",
-  hidden_joker = "A face-down joker's effect is unknown.",
-  lobby = "Multiplayer rulesets can change scoring.",
-  hook = "The Hook discards random cards before scoring.",
+  hidden_card = "reason.hidden_card",
+  hidden_joker = "reason.hidden_joker",
+  lobby = "reason.lobby",
+  hook = "reason.hook",
 }
 
 local PREFIXES = {
-  { "unknown_joker:", "This joker isn't modeled: " },
-  { "unknown_enhancement:", "This enhancement isn't modeled: " },
-  { "unknown_edition:", "This edition isn't modeled: " },
-  { "unknown_seal:", "This seal isn't modeled: " },
+  { "unknown_joker:", "reason.prefix.joker" },
+  { "unknown_enhancement:", "reason.prefix.enhancement" },
+  { "unknown_edition:", "reason.prefix.edition" },
+  { "unknown_seal:", "reason.prefix.seal" },
 }
 
 function M.reason(tag)
-  if REASONS[tag] then return REASONS[tag] end
+  local i18n = MQOL.i18n
+  if REASONS[tag] then return i18n.t(REASONS[tag]) end
   for _, entry in ipairs(PREFIXES) do
-    if tag:sub(1, #entry[1]) == entry[1] then return entry[2] .. tag:sub(#entry[1] + 1) end
+    if tag:sub(1, #entry[1]) == entry[1] then return i18n.t(entry[2]) .. tag:sub(#entry[1] + 1) end
   end
-  return "Something here isn't modeled, so this is an estimate."
+  return i18n.t("reason.default")
+end
+
+-- The engine names hands in English. Unknown names pass through unchanged.
+function M.hand_name(name)
+  local key = "hand." .. tostring(name)
+  if MQOL.i18n.has(key) then return MQOL.i18n.t(key) end
+  return name
 end
 
 return M

@@ -1,14 +1,15 @@
 {
-  "id": "MortemQOL",
-  "name": "MortemQOL",
-  "display_name": "MortemQOL",
+  "id": "MortemQOLPlus",
+  "name": "MortemQOLPlus",
+  "display_name": "MortemQOL Plus",
   "author": [
-    "MrMortem"
+    "MrMortem",
+    "n0ske"
   ],
-  "description": "Live calculator that finds your highest-scoring play and best joker order.",
-  "prefix": "MortemQOL",
+  "description": "Live play calculator with blind planner, discard odds and Tarot simulator. English / Español.",
+  "prefix": "MortemQOLPlus",
   "main_file": "MortemQOL.lua",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "dependencies": [
     "Steamodded (>=1.0.0~BETA-1814a)"
   ]

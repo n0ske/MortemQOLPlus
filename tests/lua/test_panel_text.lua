@@ -1,5 +1,8 @@
 -- Usage: luajit tests/lua/test_panel_text.lua
-MQOL = {}
+-- English expectations are the original mod's, unchanged. The Spanish ones are new.
+local language = "en"
+MQOL = { settings = { language = function() return language end } }
+MQOL.i18n = dofile("src/i18n.lua")
 MQOL.format = dofile("src/format.lua")
 local panel_text = dofile("src/panel_text.lua")
 
@@ -99,6 +102,36 @@ end
 function tests.no_play_message()
   local t = panel_text.build({ status = "ready", result = { best = nil, approximate = {} } }, "score", 0)
   eq(t.hand, "No scoring play")
+end
+
+-- New: the same lines in Spanish.
+function tests.spanish_lines()
+  language = "es"
+  local t = panel_text.build(state({ floor = 16, expected = 80, ceiling = 336, blocked = false }, { expected = 16, money_expected = 3 }), "score", 0)
+  language = "en"
+  eq(t.hand, "Pareja"); eq(t.percent, "21% de la ciega")
+  eq(t.range, "Rango 16 - 336"); eq(t.selection, "Elegida: 16")
+end
+
+function tests.spanish_status_and_money()
+  language = "es"
+  local s = panel_text.build(state({ approximate = { "lobby" } }, nil, "calculating"), "score", 2).status
+  local m = panel_text.build(state({ money_floor = 0, money_expected = 4.5, money_ceiling = 20 }), "money", 0).money
+  local one = panel_text.build(state({}), "score", 1).status
+  local unavailable = panel_text.build(state({}, nil, "unavailable"), "score", 0).status
+  language = "en"
+  eq(s, "Calculando... | 2 discrepancias registradas | Aproximado (ver cursor)")
+  eq(m, "+$4.50 ($0 a +$20)")
+  eq(one, "1 discrepancia registrada")
+  eq(unavailable, "Motor no disponible")
+end
+
+function tests.language_change_applies_at_once()
+  local before = panel_text.build(state({}), "score", 0).hand
+  language = "es"
+  local after = panel_text.build(state({}), "score", 0).hand
+  language = "en"
+  eq(before, "Pair"); eq(after, "Pareja")
 end
 
 local failed, names = 0, {}

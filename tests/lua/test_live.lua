@@ -8,8 +8,12 @@ local function setup(overrides)
   MQOL.settings = dofile("src/settings.lua")
   MQOL.settings._save = function() end
   MQOL.settings.init({})
+  MQOL.i18n = dofile("src/i18n.lua")
   MQOL.json = dofile("src/json.lua")
   MQOL.snapshot = dofile("src/snapshot.lua")
+  MQOL.planner = dofile("src/planner.lua")
+  MQOL.discard = dofile("src/discard.lua")
+  MQOL.consumables = dofile("src/consumables.lua")
   local calls = { starts = 0, scores = 0, polls = {} }
   MQOL.bridge = {
     available = function() return true end,
@@ -238,6 +242,51 @@ function tests.search_json_contains_mode()
   MQOL.settings.set_mode("money")
   MQOL.live.update(1)
   assert(sent:find('"objective":"money"', 1, true))
+end
+
+function tests.advice_error_does_not_break_the_calculator()
+  setup({ search_poll = function() return 1, RESULT end })
+  MQOL.planner.evaluate = function() error("boom") end
+  MQOL.live.update(1)
+  MQOL.live.update(0.01)
+  local st = MQOL.live.state()
+  assert(st.status == "ready", "status " .. tostring(st.status))
+  assert(st.result and st.result.best.expected == 64, "the result should survive")
+  assert(st.plan == nil and st.discard == nil and st.consumable == nil)
+end
+
+function tests.advice_follows_the_language()
+  setup({ search_poll = function() return 1, RESULT end })
+  MQOL.live.update(1)
+  MQOL.live.update(0.01)
+  local en = MQOL.live.state().plan and MQOL.live.state().plan.summary
+  assert(en and en ~= "", "expected advice in English")
+  MQOL.settings.set_language("es")
+  MQOL.live.update(0.01)
+  local es = MQOL.live.state().plan and MQOL.live.state().plan.summary
+  MQOL.settings.set_language("en")
+  assert(es and es ~= en, "the advice should be rewritten when the language changes: " .. tostring(en) .. " / " .. tostring(es))
+end
+
+function tests.calc_only_mode_has_no_advice()
+  setup({ search_poll = function() return 1, RESULT end })
+  MQOL.settings.set_mode("classic")
+  MQOL.live.update(1)
+  MQOL.live.update(0.01)
+  local st = MQOL.live.state()
+  assert(st.status == "ready" and st.result)
+  assert(st.plan == nil and st.discard == nil and st.consumable == nil)
+end
+
+function tests.multiplayer_lobby_runs_the_calculator_only()
+  setup({ search_poll = function() return 1, RESULT end })
+  PVP = { LOBBY = { code = "ABCD" } }
+  MQOL.live.update(1)
+  MQOL.live.update(0.01)
+  local st = MQOL.live.state()
+  PVP = nil
+  assert(st.status == "ready" and st.result, "the calculator should still run")
+  assert(st.plan == nil and st.discard == nil and st.consumable == nil, "no advice in a lobby")
 end
 
 local failed = 0

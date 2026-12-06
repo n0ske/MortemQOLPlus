@@ -9,9 +9,15 @@ end
 
 local tests = {}
 
-function tests.defaults_are_on_and_score()
+function tests.defaults_are_on_and_win()
   local s = fresh({})
-  assert(s.assist() == true and s.mode() == "score")
+  assert(s.assist() == true and s.mode() == "win")
+  assert(s.planner() and s.discard() and s.consumables() and s.safe_money())
+  assert(s.language() == "auto")
+end
+
+function tests.legacy_score_mode_becomes_win()
+  assert(fresh({ mode = "score" }).mode() == "win")
 end
 
 function tests.legacy_show_panel_false_means_off()
@@ -23,9 +29,33 @@ function tests.assist_wins_over_legacy_show_panel()
   assert(fresh({ show_panel = false, assist = true }).assist() == true)
 end
 
-function tests.invalid_mode_falls_back_to_score()
-  assert(fresh({ mode = "fame" }).mode() == "score")
-  assert(fresh({ mode = 7 }).mode() == "score")
+function tests.invalid_mode_falls_back_to_win()
+  assert(fresh({ mode = "fame" }).mode() == "win")
+  assert(fresh({ mode = 7 }).mode() == "win")
+end
+
+function tests.classic_mode_turns_the_advice_off_and_keeps_the_objective()
+  local s = fresh({ mode = "classic" })
+  assert(s.is_classic() and not s.planner_enabled() and not s.discard_enabled() and not s.consumables_enabled())
+  assert(s.options().objective == "score")
+  assert(fresh({ mode = "money" }).options().objective == "money")
+end
+
+function tests.invalid_language_falls_back_to_auto()
+  assert(fresh({ language = "klingon" }).language() == "auto")
+  assert(fresh({ language = 3 }).language() == "auto")
+  assert(fresh({ language = "es" }).language() == "es")
+  assert(fresh({ language = "en" }).language() == "en")
+end
+
+function tests.language_setter_saves_and_rejects_unknown()
+  local s, saved = fresh({})
+  s.set_language("es")
+  assert(s.language() == "es" and saved() == 1)
+  s.set_language("klingon")
+  assert(s.language() == "es" and saved() == 1)
+  s.set_language("auto")
+  assert(s.language() == "auto" and saved() == 2)
 end
 
 function tests.non_boolean_assist_falls_back_to_on()
@@ -53,7 +83,7 @@ end
 
 function tests.works_before_init()
   local s = dofile("src/settings.lua")
-  assert(s.assist() == true and s.mode() == "score")
+  assert(s.assist() == true and s.mode() == "win" and s.language() == "auto")
 end
 
 function tests.saves_through_the_real_signature()

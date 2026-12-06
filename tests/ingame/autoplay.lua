@@ -31,7 +31,7 @@ local ENH = { "m_bonus", "m_mult", "m_wild", "m_glass", "m_steel", "m_stone", "m
 local EDS = { { foil = true }, { holo = true }, { polychrome = true } }
 local SEALS = { "Red", "Blue", "Gold", "Purple" }
 local BLINDS = { "bl_flint", "bl_arm", "bl_psychic", "bl_eye", "bl_mouth", "bl_ox", "bl_head", "bl_club", "bl_goad", "bl_window", "bl_plant", "bl_tooth", "bl_small", "bl_small", "bl_small" }
--- With the file MortemQOL/scenarios present, these replace random setups, in a cycle. Each is a
+-- With the file MortemQOLPlus/scenarios present, these replace random setups, in a cycle. Each is a
 -- combination that random deals rarely reach.
 local SCENARIOS = {
   { name = "tooth_bull", blind = "bl_tooth", jokers = { "j_bull" }, cards = 5, dollars = 20 },
@@ -62,8 +62,8 @@ local started, phase, timer, stuck = false, "boot", 0, 0
 local hands, seen = 0, {}
 
 local function log(text)
-  love.filesystem.createDirectory("MortemQOL")
-  love.filesystem.append("MortemQOL/autoplay.log", text .. "\n")
+  love.filesystem.createDirectory("MortemQOLPlus")
+  love.filesystem.append("MortemQOLPlus/autoplay.log", text .. "\n")
 end
 
 local function start_run()
@@ -119,9 +119,9 @@ local function setup_scenario(sc)
 end
 
 local function setup_hand()
-  local wanted = love.filesystem.getInfo("MortemQOL/money") and "money" or "score"
+  local wanted = love.filesystem.getInfo("MortemQOLPlus/money") and "money" or "win"
   if MQOL.settings.mode() ~= wanted then MQOL.settings.set_mode(wanted) end
-  if love.filesystem.getInfo("MortemQOL/scenarios") then
+  if love.filesystem.getInfo("MortemQOLPlus/scenarios") then
     scenario_index = scenario_index % #SCENARIOS + 1
     active = SCENARIOS[scenario_index]
     return setup_scenario(active)
@@ -185,21 +185,21 @@ local function idle()
   return timer > 1
 end
 
--- File switches for checking the gear without a mouse: MortemQOL/menu opens the menu, and
--- MortemQOL/assist_off turns assistance off.
+-- File switches for checking the gear without a mouse: MortemQOLPlus/menu opens the menu, and
+-- MortemQOLPlus/assist_off turns assistance off.
 local menu_opened = false
 local restarted = false
 local function dev_switches()
-  if love.filesystem.getInfo("MortemQOL/restart") and not restarted and G.STAGE == G.STAGES.RUN then
+  if love.filesystem.getInfo("MortemQOLPlus/restart") and not restarted and G.STAGE == G.STAGES.RUN then
     restarted = true
     log("forced restart")
     start_run()
   end
-  if love.filesystem.getInfo("MortemQOL/menu") and not menu_opened and G.STAGE == G.STAGES.RUN then
+  if love.filesystem.getInfo("MortemQOLPlus/menu") and not menu_opened and G.STAGE == G.STAGES.RUN then
     menu_opened = true
     G.FUNCS.mqol_gear()
   end
-  local assist = not love.filesystem.getInfo("MortemQOL/assist_off")
+  local assist = not love.filesystem.getInfo("MortemQOLPlus/assist_off")
   if MQOL.settings.assist() ~= assist then MQOL.settings.set_assist(assist) end
 end
 
@@ -256,7 +256,7 @@ local function step(dt)
     return
   end
   -- Creating this file freezes the script at hand selection, for screenshots.
-  if love.filesystem.getInfo("MortemQOL/hold") then stuck = 0; return end
+  if love.filesystem.getInfo("MortemQOLPlus/hold") then stuck = 0; return end
   if timer < WAIT_AFTER_SETUP or MQOL.live.state().status == "calculating" and timer < 5 then return end
   if rng_state() ~= rng_before then rng_changes = rng_changes + 1 end
   choose_play()

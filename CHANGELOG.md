@@ -1,0 +1,27 @@
+# Changelog / Cambios
+
+## 1.2.0 (first MortemQOLPlus release / primera versión de MortemQOLPlus)
+
+### Added / Añadido
+- Language selector: Auto (follows the game), Español, English. All text lives in `src/i18n.lua`. / Selector de idioma: Auto (sigue al juego), Español, English. Todo el texto está en `src/i18n.lua`.
+- Blind planner, discard advice with odds from the remaining deck, Tarot simulator, "Anti-Defeat Safety" in Money mode. / Planificador de ciegas, consejos de descarte con probabilidades sobre el mazo restante, simulador de Tarots, "Seguro Anti-Derrota" en modo Dinero.
+- Informational notes for more boss blinds (Flint, Manacle, Wall, Wheel, House, Mark, Fish, Violet Vessel, Cerulean Bell, Crimson Heart, Amber Acorn). / Avisos informativos para más jefes.
+- In multiplayer lobbies only the calculator runs. / En lobbies multijugador solo funciona la calculadora.
+- Tests in `tests/lua/` (`test_i18n`, `test_panel_text`, `test_tactics`). / Pruebas en `tests/lua/`.
+
+### Fixed / Corregido
+- The Mouth: after the first hand, the planner also forbade the only allowed hand type and discard advice stopped. / La Boca: tras la primera mano, el planificador prohibía también el único tipo permitido y los descartes dejaban de sugerirse.
+- Death simulation: the left card is the one that changes, so the receiver is now always to the left of the donor; a donor with no enhancement, edition or seal strips them from the receiver. / Simulación de la Muerte: cambia la carta de la izquierda; el receptor queda siempre a la izquierda del donante y, si el donante no tiene mejora, edición o sello, el receptor los pierde.
+- Planner read a `has_chance` flag the engine's search never returns; it is now derived from floor and ceiling. / El planificador leía un `has_chance` que la búsqueda no devuelve; ahora se deduce del mínimo y el máximo.
+- Discard advice counted a hand's level twice. / El asesor de descartes contaba el nivel de la mano dos veces.
+- Verdant Leaf's key is `bl_final_leaf`. / La clave de Hoja Verde es `bl_final_leaf`.
+- A failure in the advice (planner, discards, Tarots) no longer takes the calculator down: the result stays and only the advice is dropped. / Un fallo en los consejos (planificador, descartes, Tarots) ya no tumba la calculadora: el resultado se conserva y solo se descartan los consejos.
+- Card suits are written with letters, in case the game font lacks the symbols. / Los palos se escriben con letras, por si la fuente del juego no tiene los símbolos.
+- `verify.jsonl` stops growing at 5 MB. / `verify.jsonl` deja de crecer a los 5 MB.
+
+### Changed / Cambiado
+- The project's Lua tests were updated for the new modes (`win`, `money`, `classic`), the language setting and the new modules, and `tests/ingame/autoplay.lua` uses the new folder name. / Los tests de Lua del proyecto se actualizaron para los modos nuevos, el ajuste de idioma y los módulos nuevos; `tests/ingame/autoplay.lua` usa el nuevo nombre de carpeta.
+- Renamed to MortemQOLPlus (id `MortemQOLPlus`, save folder `MortemQOLPlus`); the config starts fresh. / Renombrado a MortemQOLPlus; la configuración empieza de cero.
+
+## 1.1.1
+Original version by MrMortem. / Versión original de MrMortem.

@@ -1,85 +1,193 @@
-# MortemQOL
+# MortemQOLPlus
 
-A Balatro mod with a live calculator. While you choose cards, a small panel shows the highest-scoring play in your hand and whether reordering your jokers would beat it.
+[English](#english) · [Español](#español)
 
-## What it shows
+Based on [MortemQOL](https://github.com/MrMortem/MortemQOL) 1.1.1 by **MrMortem** (MIT). / Basado en MortemQOL 1.1.1 de **MrMortem** (MIT).
 
-- **Best play:** the poker hand, its score, and what percentage of the blind it covers.
-- **Range:** the lowest and highest possible scores when chance is involved, such as Lucky Cards or Misprint. Plays are ranked by expected score.
-- **Your selection:** the score of the cards you have selected, for comparison.
-- **Joker order:** when reordering jokers would score more, the gain appears on the panel and blue numbers on the jokers show the order.
-- **Card order:** when position matters, such as with Photograph, purple numbers on your cards show the order to drag them into.
+---
 
-The **Select** button selects the recommended cards. The mod never plays a hand or moves a card or joker.
+## English
 
-## Gear menu
+A live calculator for Balatro. While you pick cards, a panel shows the best-scoring play in your hand and whether reordering your jokers would score more. This fork adds a blind planner, discard advice, a Tarot simulator and a language selector (English / Spanish).
 
-The gear icon at the top left of the screen opens the menu during a run. The same settings are in the mod's Config tab.
+### What it shows
 
-- **Assistance:** turns the calculator on or off. When it's off, the panel, badges, searches and score checks all stop.
-- **Mode:** Score or Money.
+- **Best play:** the poker hand, its score and the share of the blind it covers.
+- **Range:** lowest and highest score when chance is involved (Lucky cards, Misprint...). Plays are ranked by expected score.
+- **Your selection:** the score of the cards you have picked, to compare.
+- **Joker order:** when a different order scores more, the panel shows the gain and blue numbers appear over your jokers.
+- **Card order:** when position matters (Photograph, for example), purple numbers show the order.
+- **Blind plan:** the pace you need per hand, the risk of running out of deck, and notes about the current boss blind.
+- **Discards:** what to discard, with odds computed from the cards left in your deck, plus discards that pay (Faceless Joker, Purple Seal).
+- **Tarots:** if a Tarot you hold could win the blind, it simulates the effect and tells you which to use and on which cards.
 
-## Money mode
+**Select Play** and **Select Discard** pick the recommended cards for you. The mod never plays a hand, discards, or moves cards or jokers by itself.
 
-Money mode recommends the play that earns the most money from this hand, using score as the tiebreak. If no play earns money, it recommends the same play as Score mode.
+### Language
 
-It counts money that changes when the hand is played:
+Open the gear menu (top left, during a run) or the mod's Config tab and use **Language**: *Auto* follows the game's language, or force *Español* or *English*. The change applies immediately.
 
-- **Earned:** Gold Seals, Lucky Cards, Golden Ticket, Rough Gem, Business Card, Reserved Parking, To Do List and Matador.
-- **Lost:** The Tooth and The Ox.
+### Gear menu
 
-It doesn't count end-of-round money, such as held Gold Cards, interest or leftover hands.
+- **Assistance:** turns everything on or off.
+- **Mode:** *Win Now* (maximize score), *Money* (maximize this hand's money) or *Calc Only* (calculator without tactical advice).
+- **Blind Planner**, **Suggest Discards**, **Tarot Simulator:** switch each tactical feature on or off.
+- **Anti-Defeat Safety:** in Money mode, switches to winning the blind when you are behind.
+- **Language:** see above.
 
-**Money mode can lose a run,** because it ranks money ahead of score. On your last hand, the panel warns you with "Won't beat the blind" if the recommended play won't win. A hand the boss blind blocks can also be the recommendation when Matador pays for it, and the panel marks it "Blocked: scores 0".
+### Money mode
 
-## Install
+Recommends the play that earns the most money this hand, with score as the tiebreaker. If no play earns money, it recommends the same as *Win Now*.
 
-You need [r2modmac](https://github.com/Zard-Studios/r2modmac) (or r2modman) with Steamodded and Lovely in your profile.
+- **Counted as gain:** Gold Seals, Lucky cards, Golden Ticket, Rough Gem, Business Card, Reserved Parking, To Do List and Matador.
+- **Counted as loss:** The Tooth and The Ox.
+- **Not counted:** end-of-round money (Gold cards held, interest, spare hands).
 
-1. Download `MortemQOL-<version>.zip` from [Releases](https://github.com/MrMortem/MortemQOL/releases).
-2. In r2modmac, import the zip as a custom mod. Import the **zip itself**. On macOS, a folder you extracted by hand can be blocked by quarantine, and the panel will say "Engine unavailable".
-3. Apply the profile and launch the game.
+This mode can cost you the run because it favors money over score. On your last hand the panel warns you if the recommended play will not beat the blind.
 
-r2modmac may warn that the mod contains loadable files. That's expected: the calculator is a compiled library in `native/`, built from `engine/` in this repository by GitHub Actions.
+### Install
 
-Supported: macOS (Apple Silicon and Intel) and Windows x64. Linux players running the game through Proton use the Windows build. **The Windows build compiles and passes tests in CI but hasn't been confirmed in the real game yet**, so please open an issue if it doesn't load.
+Needs [Lovely](https://github.com/ethangreen-dev/lovely-injector) and [Steamodded](https://github.com/Steamodded/smods), or a mod manager such as r2modman / r2modmac.
 
-## Multiplayer
+1. Download `MortemQOLPlus-<version>.zip` from the [Releases](https://github.com/n0ske/MortemQOLPlus/releases) page.
+2. Import it as a local mod in your manager, or unzip it into your `Mods` folder.
+3. Start the game. The console prints `native engine loaded` when the calculator is ready.
 
-**Disable this mod in your r2modmac profile before playing ranked.** It does not turn itself off.
+Do not install it together with the original MortemQOL: both use the same internal names.
 
-The calculator stays on in multiplayer lobbies, on the assumption that everyone in the lobby has agreed to it. The mod appears under its real name in the PvP mod's mod list, and nothing hides it.
+**Tested on:** Windows (Steam) with Lovely 0.10.0 and Steamodded v26.1002.0, alongside JokerDisplay, JokerRunInfo, SpeedTweaks, MoreSpeed, NaneinfCrashFix, BetterSpanishLocale, Malverk, Vocalatro, SpotifyBalatro and nativefs. Not tested with Talisman, Cryptid or Multiplayer. macOS (Apple Silicon and Intel) is supported by the engine; the original project verified it.
 
-Multiplayer rulesets can change scoring, and PvP adds its own jokers, which the calculator doesn't model. All results in a lobby are labeled "Approximate".
+### Multiplayer
 
-## What "Approximate" means
+**Turn this mod off in your profile before ranked games.** It does not turn itself off.
 
-Hover over the label to see why. It appears when the result can't be exact:
+In a multiplayer lobby only the calculator runs: the planner, discard advice and Tarot simulator are disabled, and results are marked "Approximate".
 
-- a joker, enhancement, edition or seal from another mod (treated as having no effect)
-- a face-down card or joker (the calculator only uses what you can see, and never looks at deck order)
+### What "Approximate" means
+
+Hover over the label for the reason. It appears when the result cannot be exact:
+
+- a joker, enhancement, edition or seal from another mod (treated as doing nothing)
+- a face-down card or joker (only what you can see is used)
 - The Hook, which discards random cards before scoring
 - any multiplayer lobby
 
-## Limits
+### Limits
 
-- It covers the current hand only. It doesn't suggest discards or plan across a round. Its checks never look at deck order, and the deck is only counted the way the game's deck view shows it.
-- With more than 6 jokers, or very large hands, joker order is the best found rather than guaranteed best, and the panel says so.
-- Scores use standard floating-point numbers, so Talisman-scale scores aren't supported.
+- Discard odds use the composition of your remaining deck, as the game's deck view shows it. The order of the deck is never read.
+- With more than 6 jokers, or very large hands, the joker order is the best found, not guaranteed. The panel says so.
+- Discard advice, the planner and the Tarot simulator are heuristics, not exact calculations.
+- Scores use standard floating-point numbers; Talisman-scale scores are not supported.
+- Some boss blinds only show an informational note; the engine does not change its math for them.
 
-## Reporting a wrong score
+### Reporting a wrong score
 
-The mod compares every play with the score and money the game actually awards. If they disagree, the panel shows a mismatch count and the details are saved to `MortemQOL/verify.jsonl` in your Balatro save folder (`~/Library/Application Support/Balatro` on macOS, `%AppData%\Balatro` on Windows). Please attach that file to a [new issue](https://github.com/MrMortem/MortemQOL/issues).
+The mod compares every play with the score and money the game gives. If they differ, the panel shows the number of mismatches and details go to `MortemQOLPlus/verify.jsonl` in Balatro's save folder (`%AppData%\Balatro` on Windows, `~/Library/Application Support/Balatro` on macOS). The file stops growing at 5 MB. Please attach it to an issue.
 
-## Development
+### Development
 
-- `engine/`: the Rust scoring engine and search. Run `cargo test` there.
-- `src/`: the Lua mod. Tests are in `tests/lua/`; run them with `luajit` from the repository root.
-- `tests/ingame/autoplay.lua`: a development script that plays randomized hands in the real game so the live check can compare results. It isn't included in releases.
-- `docs/jokers.md`: coverage for all 150 vanilla jokers.
+- `src/`: the Lua mod. All player-facing text lives in `src/i18n.lua`.
+- `engine/`: the Rust score engine (only `serde` and `serde_json` as dependencies).
+- `tests/lua/`: tests for the Lua modules. Run one with `luajit tests/lua/test_i18n.lua` from the repository root.
+- Pushing a `v*` tag builds the engine for Windows and macOS and publishes a release. The tag must match the version in `manifest.json` and `MortemQOL.json`.
+- The files `MortemQOL.lua` and `MortemQOL.json` keep their original names because the release workflow copies them by name.
 
-Pushing a `v*` tag builds and publishes a release.
+To add a language, add a table with the same keys as `en` in `src/i18n.lua`; `tests/lua/test_i18n.lua` checks that no key is missing and that placeholders match.
 
-## License
+### License
 
-MIT
+MIT. Copyright MrMortem (original project) and n0ske (changes). See `LICENSE`.
+
+---
+
+## Español
+
+Una calculadora en vivo para Balatro. Mientras eliges cartas, un panel muestra la jugada que más puntúa de tu mano y si reordenar los jokers puntuaría más. Este fork añade un planificador de ciegas, consejos de descarte, un simulador de Tarots y un selector de idioma (español / inglés).
+
+### Qué muestra
+
+- **Mejor jugada:** la mano de póker, su puntuación y el porcentaje de la ciega que cubre.
+- **Rango:** puntuación mínima y máxima cuando interviene el azar (cartas de la Suerte, Misprint...). Las jugadas se ordenan por puntuación esperada.
+- **Tu selección:** la puntuación de las cartas que tienes elegidas, para comparar.
+- **Orden de jokers:** si otro orden puntúa más, el panel muestra la ganancia y aparecen números azules sobre los jokers.
+- **Orden de cartas:** cuando la posición importa (por ejemplo con Photograph), unos números morados indican el orden.
+- **Plan de la ciega:** el ritmo necesario por mano, el riesgo de quedarte sin mazo y notas sobre el jefe actual.
+- **Descartes:** qué descartar, con probabilidades calculadas sobre las cartas que quedan en el mazo, y descartes que dan dinero (Comodín sin cara, Sello Morado).
+- **Tarots:** si un Tarot que llevas permitiría ganar la ciega, simula el efecto y te dice cuál usar y sobre qué cartas.
+
+**Elegir Jugada** y **Elegir Descarte** seleccionan las cartas recomendadas. El mod nunca juega una mano, ni descarta, ni mueve cartas o jokers por ti.
+
+### Idioma
+
+Abre el menú del engranaje (arriba a la izquierda, durante una partida) o la pestaña Config del mod y usa **Idioma**: *Auto* sigue el idioma del juego, o fuerza *Español* o *English*. El cambio se aplica al instante.
+
+### Menú del engranaje
+
+- **Asistencia General:** enciende o apaga todo.
+- **Rumbo:** *Ganar Ya* (maximiza la puntuación), *Dinero* (maximiza el dinero de esta mano) o *Solo Calc* (calculadora sin consejos tácticos).
+- **Planificador Ciegas**, **Sugerir Descartes** y **Simulador de Tarots:** activan cada función táctica por separado.
+- **Seguro Anti-Derrota:** en modo Dinero, pasa a priorizar ganar la ciega si vas atrasado.
+- **Idioma:** ver arriba.
+
+### Modo Dinero
+
+Recomienda la jugada que más dinero da con esta mano, usando la puntuación como desempate. Si ninguna jugada da dinero, recomienda lo mismo que *Ganar Ya*.
+
+- **Cuenta como ganancia:** Sellos Dorados, cartas de la Suerte, Golden Ticket, Rough Gem, Business Card, Reserved Parking, To Do List y Matador.
+- **Cuenta como pérdida:** El Diente y El Buey.
+- **No cuenta:** dinero de fin de ronda (cartas Doradas en mano, intereses, manos sobrantes).
+
+Este modo puede costarte la partida porque prioriza el dinero sobre la puntuación. En tu última mano el panel avisa si la jugada recomendada no vence la ciega.
+
+### Instalación
+
+Necesitas [Lovely](https://github.com/ethangreen-dev/lovely-injector) y [Steamodded](https://github.com/Steamodded/smods), o un gestor como r2modman / r2modmac.
+
+1. Descarga `MortemQOLPlus-<versión>.zip` desde la página de [Releases](https://github.com/n0ske/MortemQOLPlus/releases).
+2. Impórtalo como mod local en tu gestor, o descomprímelo en tu carpeta `Mods`.
+3. Inicia el juego. La consola muestra `native engine loaded` cuando la calculadora está lista.
+
+No lo instales junto al MortemQOL original: usan los mismos nombres internos.
+
+**Probado en:** Windows (Steam) con Lovely 0.10.0 y Steamodded v26.1002.0, junto a JokerDisplay, JokerRunInfo, SpeedTweaks, MoreSpeed, NaneinfCrashFix, BetterSpanishLocale, Malverk, Vocalatro, SpotifyBalatro y nativefs. Sin probar con Talisman, Cryptid ni Multiplayer. El motor admite macOS (Apple Silicon e Intel); el proyecto original lo verificó.
+
+### Multijugador
+
+**Desactiva este mod en tu perfil antes de partidas clasificatorias.** No se apaga solo.
+
+En un lobby multijugador solo funciona la calculadora: el planificador, los descartes y los Tarots se desactivan, y los resultados se marcan "Aproximado".
+
+### Qué significa "Aproximado"
+
+Pasa el cursor por la etiqueta para ver el motivo. Aparece cuando el resultado no puede ser exacto:
+
+- un comodín, mejora, edición o sello de otro mod (se trata como si no hiciera nada)
+- una carta o comodín boca abajo (solo se usa lo que ves)
+- El Gancho, que descarta cartas al azar antes de puntuar
+- cualquier lobby multijugador
+
+### Límites
+
+- Las probabilidades de descarte usan la composición del mazo restante, tal como la muestra la vista del mazo del juego. Nunca se lee el orden del mazo.
+- Con más de 6 jokers o manos muy grandes, el orden de jokers es el mejor encontrado, no garantizado. El panel lo indica.
+- Los consejos de descarte, el planificador y el simulador de Tarots son heurísticas, no cálculos exactos.
+- Las puntuaciones usan números de coma flotante estándar; no se admiten puntuaciones a escala Talisman.
+- Algunos jefes solo muestran una nota informativa; el motor no cambia su cálculo por ellos.
+
+### Reportar una puntuación incorrecta
+
+El mod compara cada jugada con la puntuación y el dinero que otorga el juego. Si no coinciden, el panel muestra el número de discrepancias y los detalles van a `MortemQOLPlus/verify.jsonl` en la carpeta de guardado de Balatro (`%AppData%\Balatro` en Windows, `~/Library/Application Support/Balatro` en macOS). El archivo deja de crecer a los 5 MB. Adjúntalo a tu issue.
+
+### Desarrollo
+
+- `src/`: el mod en Lua. Todo el texto que ve el jugador está en `src/i18n.lua`.
+- `engine/`: el motor de puntuación en Rust (solo `serde` y `serde_json` como dependencias).
+- `tests/lua/`: pruebas de los módulos Lua. Ejecuta una con `luajit tests/lua/test_i18n.lua` desde la raíz del repositorio.
+- Al subir una etiqueta `v*`, se compila el motor para Windows y macOS y se publica una release. La etiqueta debe coincidir con la versión de `manifest.json` y `MortemQOL.json`.
+- Los archivos `MortemQOL.lua` y `MortemQOL.json` conservan su nombre original porque el workflow de release los copia por nombre.
+
+Para añadir un idioma, agrega en `src/i18n.lua` una tabla con las mismas claves que `en`; `tests/lua/test_i18n.lua` comprueba que no falte ninguna y que los marcadores coincidan.
+
+### Licencia
+
+MIT. Copyright de MrMortem (proyecto original) y n0ske (cambios). Ver `LICENSE`.

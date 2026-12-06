@@ -1,5 +1,9 @@
 -- Usage: luajit tests/lua/test_format.lua
+local language = "en"
+MQOL = { settings = { language = function() return language end } }
+MQOL.i18n = dofile("src/i18n.lua")
 local format = dofile("src/format.lua")
+MQOL.format = format
 
 local function eq(a, b) assert(a == b, tostring(a) .. " ~= " .. tostring(b)) end
 
@@ -46,4 +50,17 @@ eq(format.money(0), "$0")
 eq(format.money(-1.25), "-$1.25")
 eq(format.money("naneinf"), "naneinf")
 eq(format.money(math.huge), "naneinf")
+-- hand names and reasons follow the language
+eq(format.hand_name("Pair"), "Pair")
+eq(format.hand_name("Flush House"), "Flush House")
+eq(format.hand_name("Something New"), "Something New")
+eq(format.reason("hook"), "The Hook discards random cards before scoring.")
+language = "es"
+eq(format.hand_name("Pair"), "Pareja")
+eq(format.hand_name("Flush House"), "Full de Color")
+eq(format.hand_name("Something New"), "Something New")
+eq(format.reason("hook"), "El Gancho descarta cartas al azar antes de puntuar.")
+assert(format.reason("unknown_joker:j_x"):find("j_x", 1, true), "should name the joker (es)")
+assert(#format.reason("other_thing") > 0)
+language = "en"
 print("test_format: ok")

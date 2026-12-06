@@ -1,9 +1,11 @@
 -- Usage: luajit tests/lua/test_gear.lua
 -- Stubs the game's UI with the behavior gear.lua relies on.
 local boxes
+local created
 
 local function setup(room_x)
   boxes = {}
+  created = {}
   G = {
     STAGES = { RUN = 1, MAIN_MENU = 2 },
     STAGE = 1,
@@ -21,12 +23,13 @@ local function setup(room_x)
     boxes[#boxes + 1] = box
     return box
   end
-  create_toggle = function() return {} end
-  create_option_cycle = function() return {} end
+  create_toggle = function(args) created[#created + 1] = args; return {} end
+  create_option_cycle = function(args) created[#created + 1] = args; return {} end
   SMODS = { Atlas = function() end }
   MQOL = { settings = dofile("src/settings.lua") }
   MQOL.settings._save = function() end
   MQOL.settings.init({})
+  MQOL.i18n = dofile("src/i18n.lua")
   local gear = dofile("src/gear.lua")
   gear.init({ config = {} })
   return gear
@@ -130,7 +133,72 @@ function tests.mode_callback_sets_the_mode()
   G.FUNCS.mqol_mode({ to_key = 2 })
   assert(MQOL.settings.mode() == "money")
   G.FUNCS.mqol_mode({ to_key = 1 })
-  assert(MQOL.settings.mode() == "score")
+  assert(MQOL.settings.mode() == "win")
+  G.FUNCS.mqol_mode({ to_key = 3 })
+  assert(MQOL.settings.mode() == "classic")
+end
+
+local function labels()
+  local out = {}
+  for _, args in ipairs(created) do out[#out + 1] = tostring(args.label) end
+  return table.concat(out, "|")
+end
+
+function tests.language_callback_sets_the_language()
+  local gear = setup()
+  gear.refresh()
+  G.FUNCS.mqol_language({ to_key = 2 })
+  assert(MQOL.settings.language() == "es")
+  G.FUNCS.mqol_language({ to_key = 3 })
+  assert(MQOL.settings.language() == "en")
+  G.FUNCS.mqol_language({ to_key = 1 })
+  assert(MQOL.settings.language() == "auto")
+  G.FUNCS.mqol_language({ to_key = 9 })
+  assert(MQOL.settings.language() == "auto", "unknown option must be ignored")
+  G.FUNCS.mqol_language(nil)
+end
+
+function tests.menu_has_a_language_selector()
+  local gear = setup()
+  MQOL.settings.set_language("en")
+  gear.refresh()
+  G.FUNCS.mqol_gear()
+  gear.refresh()
+  local selector
+  for _, args in ipairs(created) do if args.label == "Language" then selector = args end end
+  assert(selector, "no language selector: " .. labels())
+  assert(selector.options[1] == "Auto" and selector.options[2] == "Español" and selector.options[3] == "English")
+  assert(selector.current_option == 2 or selector.current_option == 3, "current option should match the setting")
+  assert(selector.opt_callback == "mqol_language")
+end
+
+function tests.menu_labels_follow_the_language()
+  local gear = setup()
+  MQOL.settings.set_language("en")
+  gear.refresh()
+  G.FUNCS.mqol_gear()
+  gear.refresh()
+  assert(labels():find("Blind Planner", 1, true), labels())
+  created = {}
+  MQOL.settings.set_language("es")
+  gear.refresh()
+  assert(labels():find("Planificador Ciegas", 1, true), labels())
+  assert(labels():find("Idioma", 1, true), labels())
+end
+
+function tests.changing_the_language_rebuilds_the_open_menu()
+  local gear = setup()
+  MQOL.settings.set_language("en")
+  gear.refresh()
+  G.FUNCS.mqol_gear()
+  gear.refresh()
+  assert(live_boxes() == 2)
+  local before = #boxes
+  MQOL.settings.set_language("es")
+  gear.refresh()
+  assert(#boxes == before + 1 and live_boxes() == 2, "the menu should be rebuilt once, and the old one removed")
+  gear.refresh()
+  assert(#boxes == before + 1, "no rebuilding when nothing changed")
 end
 
 local failed, names = 0, {}
