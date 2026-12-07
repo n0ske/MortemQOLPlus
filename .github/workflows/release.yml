@@ -53,13 +53,19 @@ jobs:
           cp artifacts/windows/mortemqol_engine.dll dist/native/windows/
           cp -R manifest.json MortemQOL.json MortemQOL.lua README.md LICENSE icon.png src assets dist/
           [ -f config.lua ] && cp config.lua dist/ || true
-          (cd dist && zip -r "../MortemQOL-$version.zip" .)
+          (cd dist && zip -r "../MortemQOLPlus-$version.zip" .)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
+          asset="MortemQOLPlus-$version.zip"
           flag=""
           case "$GITHUB_REF_NAME" in *-*|v0.0*) flag="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" "MortemQOL-$version.zip" \
-            --target "$GITHUB_SHA" --title "MortemQOL $version" --generate-notes $flag
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # The release already exists (for example, made by hand on the website): add the zip to it.
+            gh release upload "$GITHUB_REF_NAME" "$asset" -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$asset" -R "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "MortemQOLPlus $version" --generate-notes $flag
+          fi
