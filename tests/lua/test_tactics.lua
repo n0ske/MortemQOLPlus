@@ -19,8 +19,10 @@ MQOL.settings = {
 MQOL.bridge = {
   available = function() return true end,
   score = function(req)
-    captured[#captured + 1] = MQOL.json.decode(req)
-    return 1, '{"expected":1000,"floor":1000,"ceiling":1000,"legal":true,"has_chance":false}'
+    local decoded = MQOL.json.decode(req)
+    captured[#captured + 1] = decoded
+    local pts = 1000 * math.max(1, #(decoded and decoded.play or {}))
+    return 1, string.format('{"expected":%d,"floor":%d,"ceiling":%d,"legal":true,"has_chance":false}', pts, pts, pts)
   end,
 }
 local function load(name) return assert(loadfile(SRC .. "/" .. name .. ".lua"))() end
