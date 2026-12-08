@@ -1,5 +1,17 @@
 # Changelog / Cambios
 
+## 1.2.1
+
+### Added / Añadido
+- Discard advisor now accounts for hand-type jokers (`Duo`, `Trio`, `Family`, `Order`, `Tribe`, `Card Sharp`, `Obelisk`, `Runner`, `Spare Trousers`), `Observatory`, `Mime` held-card scaling, `Banner`, `Mystic Summit`, and `Yorick`. / El asesor de descartes ahora considera jokers de tipo de mano (`Duo`, `Trio`, `Family`, `Order`, `Tribe`, `Card Sharp`, `Obelisk`, `Runner`, `Spare Trousers`), `Observatory`, escalado en mano con `Mime`, `Banner`, `Mystic Summit` y `Yorick`.
+- Economy/synergy discards for `Mail-In Rebate`, `Trading Card` (first discard of a weak card), and `Burnt Joker` (first discard of a low-cost Pair). / Descartes de economía/sinergia para `Mail-In Rebate`, `Trading Card` (primer descarte de una carta débil) y `Burnt Joker` (primer descarte de una pareja de bajo costo).
+- Tarot simulator: `The Lovers` (Wild Card) now checks Flush completion across all 4 suits, and `Strength` checks Straight completion and Full House pairs. / Simulador de Tarots: `Los Enamorados` ahora comprueba si completar Color en los 4 palos, y `La Fuerza` comprueba Escaleras y parejas para Full.
+
+### Fixed / Corregido
+- `Gluttonous Joker` key typo (`j_gluttenous_joker`) in discard synergy checks. / Error tipográfico en la clave de `Gluttonous Joker` (`j_gluttenous_joker`) en el asesor de descartes.
+- `Ancient Joker` and `Castle` active suits now read from `round.ancient_suit` and `round.castle_suit` (`snapshot.lua` exports `mail_rank`, `castle_suit`, and `discards_used`). / Los palos activos de `Ancient Joker` y `Castle` ahora se leen desde `round.ancient_suit` y `round.castle_suit`.
+- `Death` targeting Steel / held-value donors (`m_steel`, `Baron` Kings, `Shoot the Moon` Queens) now keeps both recipient and donor in hand during simulation instead of playing them. / `La Muerte` sobre donantes de retención en mano (`m_steel`, Reyes con `Barón`, Reinas con `Shoot the Moon`) ahora mantiene receptor y donante en mano al simular.
+
 ## 1.2.0 (first MortemQOLPlus release / primera versión de MortemQOLPlus)
 
 ### Added / Añadido
