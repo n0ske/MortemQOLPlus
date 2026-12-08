@@ -62,7 +62,7 @@ local function has_joker(jokers, key)
 	return nil
 end
 
-local function inspect_jokers(jokers)
+local function inspect_jokers(jokers, round)
 	local faceless_joker = has_joker(jokers, "j_faceless")
 	local faceless_dollars = 5
 	if faceless_joker and type(faceless_joker.ab) == "table" then
@@ -74,10 +74,53 @@ local function inspect_jokers(jokers)
 	end
 
 	local ancient_joker = has_joker(jokers, "j_ancient")
-	local ancient_suit = ancient_joker and type(ancient_joker.ab) == "table" and ancient_joker.ab.suit or nil
+	local ancient_suit = nil
+	if ancient_joker then
+		if round and type(round.ancient_suit) == "string" and round.ancient_suit ~= "" then
+			ancient_suit = round.ancient_suit
+		elseif type(ancient_joker.ab) == "table" and ancient_joker.ab.suit then
+			ancient_suit = ancient_joker.ab.suit
+		end
+	end
 
 	local castle_joker = has_joker(jokers, "j_castle")
-	local castle_suit = castle_joker and type(castle_joker.ab) == "table" and castle_joker.ab.suit or nil
+	local castle_suit = nil
+	if castle_joker then
+		if round and type(round.castle_suit) == "string" and round.castle_suit ~= "" then
+			castle_suit = round.castle_suit
+		elseif type(castle_joker.ab) == "table" and castle_joker.ab.suit then
+			castle_suit = castle_joker.ab.suit
+		end
+	end
+
+	local mail_joker = has_joker(jokers, "j_mail")
+	local mail_dollars = 5
+	if mail_joker and type(mail_joker.ab) == "table" and type(mail_joker.ab.extra) == "number" then
+		mail_dollars = mail_joker.ab.extra
+	end
+	local mail_rank = nil
+	if mail_joker and round and type(round.mail_rank) == "number" and round.mail_rank > 0 then
+		mail_rank = round.mail_rank
+	end
+
+	local trading_joker = has_joker(jokers, "j_trading")
+	local trading_dollars = 3
+	if trading_joker and type(trading_joker.ab) == "table" and type(trading_joker.ab.extra) == "number" then
+		trading_dollars = trading_joker.ab.extra
+	end
+
+	local mime_count = 0
+	for _, j in ipairs(jokers or {}) do
+		if not j.hidden and not j.debuff and j.key == "j_mime" then
+			mime_count = mime_count + 1
+		end
+	end
+
+	local yorick_joker = has_joker(jokers, "j_yorick")
+	local yorick_near = false
+	if yorick_joker and type(yorick_joker.ab) == "table" and type(yorick_joker.ab.yorick_discards) == "number" then
+		yorick_near = yorick_joker.ab.yorick_discards <= 5
+	end
 
 	return {
 		four_fingers = has_joker(jokers, "j_four_fingers") ~= nil,
@@ -90,8 +133,29 @@ local function inspect_jokers(jokers)
 		hit_road = has_joker(jokers, "j_hit_the_road") ~= nil,
 		faceless = faceless_joker ~= nil,
 		faceless_dollars = faceless_dollars,
+		mail = mail_joker ~= nil,
+		mail_rank = mail_rank,
+		mail_dollars = mail_dollars,
+		trading = trading_joker ~= nil,
+		trading_dollars = trading_dollars,
+		discards_used = round and round.discards_used or 0,
+		mime_count = mime_count,
+		banner = has_joker(jokers, "j_banner") ~= nil,
+		mystic_summit = has_joker(jokers, "j_mystic_summit") ~= nil,
+		yorick_near = yorick_near,
 		pareidolia = has_joker(jokers, "j_pareidolia") ~= nil,
 		burnt = has_joker(jokers, "j_burnt") ~= nil,
+
+		-- Hand-type jokers
+		duo = has_joker(jokers, "j_duo") ~= nil,
+		trio = has_joker(jokers, "j_trio") ~= nil,
+		family = has_joker(jokers, "j_family") ~= nil,
+		order = has_joker(jokers, "j_order") ~= nil,
+		tribe = has_joker(jokers, "j_tribe") ~= nil,
+		card_sharp = has_joker(jokers, "j_card_sharp") ~= nil,
+		obelisk = has_joker(jokers, "j_obelisk") ~= nil,
+		runner = has_joker(jokers, "j_runner") ~= nil,
+		trousers = has_joker(jokers, "j_trousers") ~= nil,
 
 		-- Face card synergies
 		sock_and_buskin = has_joker(jokers, "j_sock_and_buskin") ~= nil,
@@ -118,7 +182,7 @@ local function inspect_jokers(jokers)
 		arrowhead = has_joker(jokers, "j_arrowhead") ~= nil,
 		wrathful = has_joker(jokers, "j_wrathful_joker") ~= nil,
 		onyx_agate = has_joker(jokers, "j_onyx_agate") ~= nil,
-		gluttonous = has_joker(jokers, "j_gluttonous_joker") ~= nil,
+		gluttonous = has_joker(jokers, "j_gluttenous_joker") ~= nil,
 		rough_gem = has_joker(jokers, "j_rough_gem") ~= nil,
 		greedy = has_joker(jokers, "j_greedy_joker") ~= nil,
 		ancient_suit = ancient_suit,
@@ -126,7 +190,35 @@ local function inspect_jokers(jokers)
 	}
 end
 
-local function hand_power(levels, name)
+local HAND_CONTAINS = {
+	["Pair"]            = { Pair = true },
+	["Two Pair"]        = { Pair = true, ["Two Pair"] = true },
+	["Three of a Kind"] = { Pair = true, ["Three of a Kind"] = true },
+	["Straight"]        = { Straight = true },
+	["Flush"]           = { Flush = true },
+	["Full House"]      = { Pair = true, ["Two Pair"] = true, ["Three of a Kind"] = true, ["Full House"] = true },
+	["Four of a Kind"]  = { Pair = true, ["Three of a Kind"] = true, ["Four of a Kind"] = true },
+	["Straight Flush"]  = { Straight = true, Flush = true, ["Straight Flush"] = true },
+	["Five of a Kind"]  = { Pair = true, ["Three of a Kind"] = true, ["Four of a Kind"] = true, ["Five of a Kind"] = true },
+	["Flush House"]     = { Pair = true, ["Two Pair"] = true, ["Three of a Kind"] = true, Flush = true, ["Full House"] = true, ["Flush House"] = true },
+	["Flush Five"]      = { Pair = true, ["Three of a Kind"] = true, ["Four of a Kind"] = true, Flush = true, ["Five of a Kind"] = true, ["Flush Five"] = true },
+}
+
+local PLANET_HAND = {
+	c_pluto = "High Card", c_mercury = "Pair", c_uranus = "Two Pair",
+	c_venus = "Three of a Kind", c_saturn = "Straight", c_jupiter = "Flush",
+	c_earth = "Full House", c_mars = "Four of a Kind", c_neptune = "Straight Flush",
+	c_planet_x = "Five of a Kind", c_ceres = "Flush House", c_eris = "Flush Five",
+}
+
+local function has_voucher(vouchers, key)
+	for _, v in ipairs(vouchers or {}) do
+		if v == key then return true end
+	end
+	return false
+end
+
+local function hand_power(levels, name, jflags, consumables, vouchers)
 	local info = levels and levels[name]
 	if not info then return 10 end
 	-- The game's chips and mult already include the hand's level.
@@ -135,7 +227,43 @@ local function hand_power(levels, name)
 	if chips == math.huge or mult == math.huge then
 		return 1e12
 	end
-	return math.max(10, chips * mult)
+	local base = math.max(10, chips * mult)
+	if not jflags then return base end
+
+	local c = HAND_CONTAINS[name] or {}
+	local scale = 1.0
+	if jflags.duo and c["Pair"] then scale = scale * 2.0 end
+	if jflags.trio and c["Three of a Kind"] then scale = scale * 3.0 end
+	if jflags.family and c["Four of a Kind"] then scale = scale * 4.0 end
+	if jflags.order and c["Straight"] then scale = scale * 3.0 end
+	if jflags.tribe and c["Flush"] then scale = scale * 2.0 end
+	if jflags.card_sharp and (info.played_round or 0) > 0 then scale = scale * 3.0 end
+	if jflags.runner and c["Straight"] then scale = scale * 1.15 end
+	if jflags.trousers and (c["Two Pair"] or c["Full House"]) then scale = scale * 1.15 end
+
+	if has_voucher(vouchers, "v_observatory") then
+		for _, item in ipairs(consumables or {}) do
+			if PLANET_HAND[item and item.key] == name then
+				scale = scale * 1.5
+			end
+		end
+	end
+
+	if jflags.obelisk then
+		local this_played = (info.played or 0) + 1
+		local outplayed = false
+		for k, l in pairs(levels or {}) do
+			if k ~= name and l.visible and (l.played or 0) >= this_played then
+				outplayed = true
+				break
+			end
+		end
+		if not outplayed then
+			scale = scale * 0.25
+		end
+	end
+
+	return base * scale
 end
 
 local function hand_level(levels, name)
@@ -306,20 +434,21 @@ local function hold_retention_score(card, jflags, round, boss)
 
 	local score = 0.0
 
+	local held_reps = 1 + (jflags.mime_count or 0)
 	if card.seal == "Purple" then
 		score = score - 4.5
 	elseif card.seal == "Blue" then
-		score = score + 3.5
+		score = score + 3.5 * held_reps
 	elseif card.seal == "Red" then
 		score = score + 1.8
 	elseif card.seal == "Gold" then
-		score = score + 1.2
+		score = score + 1.2 * held_reps
 	end
 
 	if card.enh == "m_steel" then
-		score = score + 4.0
+		score = score + 4.0 * held_reps
 	elseif card.enh == "m_gold" then
-		score = score + 2.8
+		score = score + 2.8 * held_reps
 	elseif card.enh == "m_glass" or card.enh == "m_lucky" or card.enh == "m_mult" or card.enh == "m_bonus" then
 		score = score + 1.0
 	end
@@ -329,13 +458,16 @@ local function hold_retention_score(card, jflags, round, boss)
 	end
 
 	if jflags.baron and card.rank == 13 then
-		score = score + 3.5
+		score = score + 3.5 * held_reps
 	end
 	if jflags.shoot_moon and card.rank == 12 then
-		score = score + 2.5
+		score = score + 2.5 * held_reps
 	end
 	if jflags.reserved_parking and is_face_card(card, jflags) then
-		score = score + 1.5
+		score = score + 1.5 * held_reps
+	end
+	if jflags.mail and jflags.mail_rank and card.rank == jflags.mail_rank then
+		score = score - 2.5
 	end
 	if jflags.hit_road and card.rank == 11 then
 		score = score - 2.0
@@ -354,12 +486,12 @@ local function hold_retention_score(card, jflags, round, boss)
 end
 
 -- Estimate the effective power of the player's current best made hand.
-local function current_hand_effective_power(hand, result, levels, jflags, round, boss)
+local function current_hand_effective_power(hand, result, levels, jflags, round, boss, consumables, vouchers)
 	local best = result and result.best
 	if not best or result.blocked or not best.hand then
 		return 0
 	end
-	local base = hand_power(levels, best.hand)
+	local base = hand_power(levels, best.hand, jflags, consumables, vouchers)
 	local by_id = {}
 	for _, c in ipairs(hand or {}) do
 		by_id[c.id] = c
@@ -374,11 +506,55 @@ local function current_hand_effective_power(hand, result, levels, jflags, round,
 	return base * (1.0 + synergy * 0.14)
 end
 
--- Evaluate economy/synergy discards (Faceless Joker, Purple Seals) when safely ahead.
+-- Evaluate economy/synergy discards (Mail-In Rebate, Faceless Joker, Trading Card, Purple Seals, Burnt Joker) when safely ahead.
 local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 	if not plan or not plan.allow_eco_discard then return nil end
 
-	-- 1. Faceless Joker: discard 3 face cards for +$5 (or configured dollars).
+	local best_money_eco = nil
+	local function consider_money(cand)
+		if cand and (not best_money_eco or (cand.money_gain or 0) > (best_money_eco.money_gain or 0)) then
+			best_money_eco = cand
+		end
+	end
+
+	-- 1. Mail-In Rebate: +$5 per discarded card matching round.mail_rank.
+	if jflags.mail and jflags.mail_rank and max_disc >= 1 then
+		local matches = {}
+		for idx, card in ipairs(hand) do
+			if not card.hidden and not is_card_debuffed(card, boss, jflags)
+				and card.enh ~= "m_stone" and card.rank == jflags.mail_rank then
+				local kv = hold_retention_score(card, jflags, round, boss)
+				if kv < 3.5 then
+					matches[#matches + 1] = { id = card.id, idx = idx, keep_val = kv }
+				end
+			end
+		end
+		if #matches >= 1 then
+			table.sort(matches, function(a, b)
+				if a.keep_val ~= b.keep_val then return a.keep_val < b.keep_val end
+				return a.idx < b.idx
+			end)
+			local count = math.min(#matches, max_disc)
+			local chosen = {}
+			for i = 1, count do chosen[i] = matches[i] end
+			table.sort(chosen, function(a, b) return a.idx < b.idx end)
+			local ids = {}
+			for i = 1, count do ids[i] = chosen[i].id end
+			local gain = count * (jflags.mail_dollars or 5)
+			consider_money({
+				cards = ids,
+				target_hand = "j_mail",
+				target_label = T("discard.mail_label"),
+				probability = 1.0,
+				outs = count,
+				draw_count = count,
+				money_gain = gain,
+				reason = T("discard.mail_reason", count, gain),
+			})
+		end
+	end
+
+	-- 2. Faceless Joker: discard 3 face cards for +$5 (or configured dollars).
 	if jflags.faceless and max_disc >= 3 then
 		local faces = {}
 		for idx, card in ipairs(hand) do
@@ -410,7 +586,7 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 				table.sort(chosen, function(a, b) return a.idx < b.idx end)
 				local ids = { chosen[1].id, chosen[2].id, chosen[3].id }
 				local dollars = jflags.faceless_dollars or 5
-				return {
+				consider_money({
 					cards = ids,
 					target_hand = "j_faceless",
 					target_label = T("discard.faceless_label"),
@@ -419,12 +595,42 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 					draw_count = 3,
 					money_gain = dollars,
 					reason = T("discard.faceless_reason", dollars),
-				}
+				})
 			end
 		end
 	end
 
-	-- 2. Purple Seals in Money mode when safely ahead of pace.
+	-- 3. Trading Card: first discard of the round, exactly 1 weak/debuffed card -> +$3 & destroy.
+	if jflags.trading and (jflags.discards_used or 0) == 0 and max_disc >= 1 then
+		local worst = nil
+		for idx, card in ipairs(hand) do
+			if not card.hidden then
+				local kv = hold_retention_score(card, jflags, round, boss)
+				if kv < 0.5 and (not worst or kv < worst.keep_val) then
+					worst = { id = card.id, idx = idx, keep_val = kv }
+				end
+			end
+		end
+		if worst then
+			local dollars = jflags.trading_dollars or 3
+			consider_money({
+				cards = { worst.id },
+				target_hand = "j_trading",
+				target_label = T("discard.trading_label"),
+				probability = 1.0,
+				outs = 1,
+				draw_count = 1,
+				money_gain = dollars,
+				reason = T("discard.trading_reason", dollars),
+			})
+		end
+	end
+
+	if best_money_eco then
+		return best_money_eco
+	end
+
+	-- 4. Purple Seals in Money mode when safely ahead of pace.
 	if plan.mode == "money" and (plan.hands_needed or 99) < (plan.effective_hands or 1) then
 		local purples = {}
 		for idx, card in ipairs(hand) do
@@ -445,6 +651,44 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 				outs = limit,
 				draw_count = limit,
 				reason = T("discard.purple_reason", limit),
+			}
+		end
+	end
+
+	-- 5. Burnt Joker: first discard of the round, discard a low-retention Pair to upgrade its level.
+	if jflags.burnt and (jflags.discards_used or 0) == 0 and max_disc >= 2 then
+		local by_rank = {}
+		for idx, card in ipairs(hand) do
+			if not card.hidden and card.enh ~= "m_stone" and card.rank >= 2 and card.rank <= 14 then
+				local kv = hold_retention_score(card, jflags, round, boss)
+				if kv < 3.5 then
+					by_rank[card.rank] = by_rank[card.rank] or {}
+					by_rank[card.rank][#by_rank[card.rank] + 1] = { id = card.id, idx = idx, kv = kv }
+				end
+			end
+		end
+		local best_pair = nil
+		for _, grp in pairs(by_rank) do
+			if #grp >= 2 then
+				table.sort(grp, function(a, b) return a.kv < b.kv end)
+				local cost = grp[1].kv + grp[2].kv
+				if not best_pair or cost < best_pair.cost then
+					best_pair = { c1 = grp[1], c2 = grp[2], cost = cost }
+				end
+			end
+		end
+		if best_pair then
+			local ids = best_pair.c1.idx < best_pair.c2.idx
+				and { best_pair.c1.id, best_pair.c2.id }
+				or { best_pair.c2.id, best_pair.c1.id }
+			return {
+				cards = ids,
+				target_hand = "j_burnt",
+				target_label = T("discard.burnt_label"),
+				probability = 1.0,
+				outs = 2,
+				draw_count = 2,
+				reason = T("discard.burnt_reason", HAND_LABELS["Pair"]),
 			}
 		end
 	end
@@ -503,13 +747,13 @@ local function select_trash_cards(hand, keep_set, max_count, jflags, round, boss
 	return ids, retention_cost
 end
 
-local function eval_flush_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power)
+local function eval_flush_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers)
 	local candidates = {}
 	if not is_hand_allowed(boss, "Flush") then return candidates end
 
 	local req = jflags.four_fingers and 4 or 5
 	local suits = jflags.smeared and { "Red", "Black" } or { "Spades", "Hearts", "Clubs", "Diamonds" }
-	local power = hand_power(levels, "Flush")
+	local power = hand_power(levels, "Flush", jflags, consumables, vouchers)
 	local flush_lvl = hand_level(levels, "Flush")
 
 	for _, target_suit in ipairs(suits) do
@@ -666,12 +910,12 @@ local function straight_windows(req, shortcut)
 	return windows
 end
 
-local function eval_straight_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power)
+local function eval_straight_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers)
 	local candidates = {}
 	if not is_hand_allowed(boss, "Straight") then return candidates end
 
 	local req = jflags.four_fingers and 4 or 5
-	local power = hand_power(levels, "Straight")
+	local power = hand_power(levels, "Straight", jflags, consumables, vouchers)
 	local windows = straight_windows(req, jflags.shortcut)
 
 	local best_by_rank = {}
@@ -753,7 +997,7 @@ local function eval_straight_candidates(hand, deck_contents, deck_total, levels,
 	return candidates
 end
 
-local function eval_rank_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power)
+local function eval_rank_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers)
 	local candidates = {}
 
 	local by_rank = {}
@@ -813,7 +1057,7 @@ local function eval_rank_candidates(hand, deck_contents, deck_total, levels, bos
 			syn = syn + g.syn_sum
 		end
 		local deb_scale = math.max(0.25, 1.0 - 0.25 * deb)
-		return hand_power(levels, base_name) * deb_scale * (1.0 + syn * 0.14)
+		return hand_power(levels, base_name, jflags, consumables, vouchers) * deb_scale * (1.0 + syn * 0.14)
 	end
 
 	local function allow_draw(eff_power, prob)
@@ -973,7 +1217,7 @@ function M.evaluate(snapshot, result, plan)
 	local max_disc = math.min(MAX_DISCARD, deck_total, #hand)
 	if max_disc <= 0 then return nil end
 
-	local jflags = inspect_jokers(snapshot.jokers)
+	local jflags = inspect_jokers(snapshot.jokers, snapshot.round)
 	local round = snapshot.round or {}
 	local boss = plan.boss or {}
 
@@ -988,7 +1232,9 @@ function M.evaluate(snapshot, result, plan)
 	end
 
 	local levels = snapshot.levels or {}
-	local cur_power = current_hand_effective_power(hand, result, levels, jflags, round, boss)
+	local consumables = snapshot.consumables or {}
+	local vouchers = snapshot.vouchers or {}
+	local cur_power = current_hand_effective_power(hand, result, levels, jflags, round, boss, consumables, vouchers)
 
 	local all_candidates = {}
 	local function add_all(list)
@@ -997,17 +1243,22 @@ function M.evaluate(snapshot, result, plan)
 		end
 	end
 
-	add_all(eval_flush_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power))
-	add_all(eval_straight_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power))
-	add_all(eval_rank_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power))
+	add_all(eval_flush_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
+	add_all(eval_straight_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
+	add_all(eval_rank_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
 
 	if #all_candidates == 0 then
 		return nil
 	end
 
-	if jflags.green_joker then
+	local ev_mult = 1.0
+	if jflags.green_joker then ev_mult = ev_mult * 0.85 end
+	if jflags.banner and (plan.discards_left or 0) > 0 then ev_mult = ev_mult * 0.88 end
+	if jflags.mystic_summit and (plan.discards_left or 0) == 1 then ev_mult = ev_mult * 1.12 end
+	if jflags.yorick_near then ev_mult = ev_mult * 1.08 end
+	if ev_mult ~= 1.0 then
 		for _, c in ipairs(all_candidates) do
-			c.ev = c.ev * 0.85
+			c.ev = c.ev * ev_mult
 		end
 	end
 

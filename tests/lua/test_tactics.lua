@@ -107,6 +107,129 @@ local h3 = { card(1, 14, "Spades"), card(2, 14, "Hearts") }
 out = death_case(h3)
 check(out == nil or pos(h3, out.targets[1]) < pos(h3, out.targets[2]), "Muerte: nunca invierte el orden")
 
+-- Death with a Steel donor keeps both recipient and donor in hand
+do
+  captured = {}
+  local h_steel = {
+    card(1, 2, "Clubs"),
+    card(2, 9, "Diamonds"),
+    card(3, 9, "Clubs"),
+    card(4, 13, "Hearts", { enh = "m_steel" }),
+  }
+  local s = snap({ hand = h_steel, consumables = { { key = "c_death" } } })
+  local plan = { wins_guaranteed = false, remaining = 1e9, effective_hands = 1, on_pace = false, required_per_hand = 1 }
+  local steel_out = MQOL.consumables.evaluate(s, { best = { play = { 2, 3 }, expected = 10 } }, plan)
+  check(steel_out ~= nil, "Muerte Acero: hay sugerencia")
+  if steel_out then
+    local played = {}
+    for _, pid in ipairs(steel_out.play) do played[pid] = true end
+    check(not played[1] and not played[4], "Muerte Acero: receptor y donante permanecen en mano")
+    check(played[2] and played[3], "Muerte Acero: juega el resto de la mejor mano")
+  end
+end
+
+-- Discard advisor recognizes j_gluttenous_joker, round.ancient_suit, and round.castle_suit
+do
+  local hand = {
+    card(1, 10, "Clubs"), card(2, 7, "Clubs"), card(3, 4, "Clubs"), card(4, 2, "Clubs"),
+    card(5, 3, "Diamonds"), card(6, 5, "Spades"), card(7, 8, "Hearts"), card(8, 9, "Spades"),
+  }
+  local contents = {}
+  for r = 2, 14 do contents[#contents + 1] = { rank = r, suit = "Clubs", count = 1 } end
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 99, key = "j_gluttenous_joker", ab = {} }, { id = 100, key = "j_castle", ab = {} } },
+    levels = { Flush = { level = 1, chips = 35, mult = 4, played = 0, played_round = 0 } },
+    round = { hands_left = 3, discards_left = 3, dollars = 4, chips = 0, castle_suit = "Diamonds", ancient_suit = "Clubs" },
+    blind = { key = "bl_small", target = 5000 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = contents },
+  })
+  local r = { best = { hand = "High Card", floor = 40, expected = 40, ceiling = 40, play = { 8 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d ~= nil and d.target_hand == "Flush", "Gluttonous/Castle: busca Color de Tréboles")
+  if d then
+    local discarded = {}
+    for _, cid in ipairs(d.cards) do discarded[cid] = true end
+    check(discarded[5] == true, "Castle: prioriza descartar el palo de Castle (Diamonds)")
+  end
+end
+
+-- Mail-In Rebate, Trading Card, Burnt Joker, and The Order in discard.lua
+do
+  local hand = {
+    card(1, 7, "Hearts"), card(2, 7, "Clubs"),
+    card(3, 2, "Spades"), card(4, 9, "Diamonds"), card(5, 11, "Clubs"),
+  }
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 1, key = "j_mail", ab = { extra = 5 } } },
+    round = { hands_left = 4, discards_left = 3, dollars = 4, chips = 0, mail_rank = 7, discards_used = 0 },
+    blind = { key = "bl_small", target = 300 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = {} },
+  })
+  local r = { best = { hand = "Pair", floor = 500, expected = 500, ceiling = 500, play = { 1, 2 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d ~= nil and d.target_hand == "j_mail" and d.money_gain == 10, "Mail-In Rebate: descarta cartas del rango objetivo (+$10)")
+end
+
+do
+  local hand = {
+    card(1, 2, "Spades", { debuff = true }),
+    card(2, 13, "Hearts", { enh = "m_steel" }),
+    card(3, 14, "Spades"),
+  }
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 1, key = "j_trading", ab = { extra = 3 } } },
+    round = { hands_left = 4, discards_left = 3, dollars = 4, chips = 0, discards_used = 0 },
+    blind = { key = "bl_small", target = 300 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = {} },
+  })
+  local r = { best = { hand = "High Card", floor = 500, expected = 500, ceiling = 500, play = { 3 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d ~= nil and d.target_hand == "j_trading" and #d.cards == 1 and d.cards[1] == 1, "Trading Card: descarta 1 carta débil en el primer descarte")
+end
+
+do
+  local hand = {
+    card(1, 4, "Hearts"), card(2, 4, "Clubs"), card(3, 9, "Spades"), card(4, 12, "Diamonds"),
+  }
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 1, key = "j_burnt", ab = {} } },
+    round = { hands_left = 4, discards_left = 3, dollars = 4, chips = 0, discards_used = 0 },
+    blind = { key = "bl_small", target = 300 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = {} },
+  })
+  local r = { best = { hand = "High Card", floor = 500, expected = 500, ceiling = 500, play = { 4 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d ~= nil and d.target_hand == "j_burnt" and #d.cards == 2, "Burnt Joker: descarta una Pareja en el primer descarte")
+end
+
+-- Lovers completing a Flush and Strength completing a Straight
+do
+  captured = {}
+  local hand = {
+    card(1, 2, "Hearts"), card(2, 5, "Hearts"), card(3, 8, "Hearts"), card(4, 11, "Hearts"),
+    card(5, 9, "Clubs"),
+  }
+  local s = snap({ hand = hand, consumables = { { key = "c_lovers" } } })
+  local plan = { wins_guaranteed = false, remaining = 1e9, effective_hands = 1, on_pace = false, required_per_hand = 1 }
+  local out = MQOL.consumables.evaluate(s, { best = { play = { 4 }, expected = 10 } }, plan)
+  check(out ~= nil and out.targets[1] == 5 and #out.play == 5, "Lovers: convierte en Wild la carta fuera de palo para completar Color")
+end
+
+do
+  captured = {}
+  local hand = {
+    card(1, 5, "Spades"), card(2, 7, "Hearts"), card(3, 8, "Clubs"), card(4, 9, "Diamonds"), card(5, 10, "Spades"),
+  }
+  local s = snap({ hand = hand, consumables = { { key = "c_strength" } } })
+  local plan = { wins_guaranteed = false, remaining = 1e9, effective_hands = 1, on_pace = false, required_per_hand = 1 }
+  local out = MQOL.consumables.evaluate(s, { best = { play = { 5 }, expected = 10 } }, plan)
+  check(out ~= nil and out.targets[1] == 1 and #out.play == 5, "Strength: sube el 5 a 6 para completar Escalera")
+end
+
 -- Discard advisor does not fail under The Mouth
 local ok, err = pcall(function()
   local hand = { card(1, 13, "Hearts"), card(2, 13, "Spades"), card(3, 4, "Clubs"), card(4, 7, "Diamonds"), card(5, 9, "Clubs"), card(6, 2, "Hearts"), card(7, 5, "Spades"), card(8, 11, "Clubs") }

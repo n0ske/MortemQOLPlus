@@ -148,6 +148,8 @@ function M.build()
   local round = game.current_round or {}
   local idol = round.idol_card or {}
   local ancient = round.ancient_card or {}
+  local castle = round.castle_card or {}
+  local mail = round.mail_card or {}
   local usage = game.consumeable_usage_total or {}
   local blind = game.blind or {}
   local blind_config = blind.config and blind.config.blind or {}
@@ -169,6 +171,9 @@ function M.build()
       chips = game.chips or 0,
       idol = { rank = idol.id or 0, suit = idol.suit or "" },
       ancient_suit = ancient.suit or "",
+      castle_suit = castle.suit or "",
+      mail_rank = mail.id or 0,
+      discards_used = round.discards_used or 0,
       hands_played = game.hands_played or 0,
       round_hands = round.hands_played or 0,
       tarot_used = usage.tarot or 0,

@@ -242,19 +242,20 @@ local function build_stone_fill_sim(spec, snapshot, best_play)
 	}
 end
 
--- Build simulation candidate for Suit-changing Tarots (Star, Moon, Sun, World).
-local function build_suit_sim(spec, snapshot)
+-- Build simulation candidate for Suit-changing Tarots (Star, Moon, Sun, World) or Lovers (Wild).
+local function build_suit_sim(spec, snapshot, target_suit_override)
+	local target_suit = target_suit_override or spec.suit
 	local req = has_joker(snapshot.jokers, "j_four_fingers") and 4 or 5
 	local smeared = has_joker(snapshot.jokers, "j_smeared")
 
 	local function matches_target(c)
 		if c.enh == "m_wild" then return true end
-		if c.suit == spec.suit then return true end
+		if c.suit == target_suit then return true end
 		if smeared then
-			if (spec.suit == "Hearts" or spec.suit == "Diamonds") and (c.suit == "Hearts" or c.suit == "Diamonds") then
+			if (target_suit == "Hearts" or target_suit == "Diamonds") and (c.suit == "Hearts" or c.suit == "Diamonds") then
 				return true
 			end
-			if (spec.suit == "Spades" or spec.suit == "Clubs") and (c.suit == "Spades" or c.suit == "Clubs") then
+			if (target_suit == "Spades" or target_suit == "Clubs") and (c.suit == "Spades" or c.suit == "Clubs") then
 				return true
 			end
 		end
@@ -291,7 +292,7 @@ local function build_suit_sim(spec, snapshot)
 	end
 	for i = 1, needed do
 		local c = off_suit[i]
-		mutations[c.id] = { suit = spec.suit }
+		mutations[c.id] = spec.enh and { enh = spec.enh } or { suit = target_suit }
 		targets[#targets + 1] = c.id
 		labels[#labels + 1] = card_label(c)
 		play_cards[#play_cards + 1] = c
@@ -371,11 +372,38 @@ local function build_strength_sim(spec, snapshot, boss)
 		chosen_set[c.id] = true
 	end
 
+	-- Include a second Pair if it forms a Full House with a Trips/Pair target.
+	local extra_pair_rank = nil
+	if best_group_size == 3 or best_group_size == 2 then
+		for r = 14, 2, -1 do
+			if r ~= best_choice.target_rank and by_rank[r] and #by_rank[r] >= 2 then
+				local avail = 0
+				for _, c in ipairs(by_rank[r]) do
+					if not chosen_set[c.id] then avail = avail + 1 end
+				end
+				if avail >= 2 then
+					extra_pair_rank = r
+					break
+				end
+			end
+		end
+	end
+
 	-- Fill up to 5 cards if Psychic requires 5 cards.
 	local play_ids = {}
 	for _, c in ipairs(snapshot.hand or {}) do
 		if chosen_set[c.id] and #play_ids < 5 then
 			play_ids[#play_ids + 1] = c.id
+		end
+	end
+	if extra_pair_rank then
+		local added = 0
+		for _, c in ipairs(by_rank[extra_pair_rank]) do
+			if not chosen_set[c.id] and added < 2 and #play_ids < 5 then
+				play_ids[#play_ids + 1] = c.id
+				chosen_set[c.id] = true
+				added = added + 1
+			end
 		end
 	end
 	if boss and boss.must_five and #play_ids < 5 then
@@ -398,16 +426,112 @@ local function build_strength_sim(spec, snapshot, boss)
 	}
 end
 
+-- Build Straight-completion candidate for Strength (+1 rank on 1 or 2 cards).
+local function build_strength_straight_sim(spec, snapshot)
+	local req = has_joker(snapshot.jokers, "j_four_fingers") and 4 or 5
+	local shortcut = has_joker(snapshot.jokers, "j_shortcut")
+	local step_max = shortcut and 2 or 1
+
+	local by_rank = {}
+	for _, c in ipairs(snapshot.hand or {}) do
+		if not c.hidden and c.enh ~= "m_stone" and c.rank >= 2 and c.rank <= 14 then
+			by_rank[c.rank] = by_rank[c.rank] or {}
+			by_rank[c.rank][#by_rank[c.rank] + 1] = c
+		end
+	end
+
+	local windows = {}
+	local function build_win(current, last_r)
+		if #current == req then
+			windows[#windows + 1] = current
+			return
+		end
+		for step = 1, step_max do
+			local nxt = last_r + step
+			if nxt <= 14 then
+				local copy = { unpack(current) }
+				copy[#copy + 1] = nxt
+				build_win(copy, nxt)
+			end
+		end
+	end
+	build_win({ 14 }, 1)
+	for start = 2, 14 - (req - 1) do build_win({ start }, start) end
+
+	local best_sim = nil
+	local best_rank_sum = -1
+	for _, win in ipairs(windows) do
+		local used_ids = {}
+		local missing = {}
+		local rank_sum = 0
+		for _, r in ipairs(win) do
+			rank_sum = rank_sum + r
+			if by_rank[r] and by_rank[r][1] then
+				used_ids[by_rank[r][1].id] = true
+			else
+				missing[#missing + 1] = r
+			end
+		end
+		if #missing >= 1 and #missing <= spec.max and rank_sum > best_rank_sum then
+			local mutations, targets, labels = {}, {}, {}
+			local ok = true
+			for _, m in ipairs(missing) do
+				local prev_r = (m == 2) and 14 or (m - 1)
+				local feeder = nil
+				for _, c in ipairs(by_rank[prev_r] or {}) do
+					if not used_ids[c.id] and not mutations[c.id] then
+						feeder = c
+						break
+					end
+				end
+				if not feeder then ok = false; break end
+				mutations[feeder.id] = { rank = m }
+				targets[#targets + 1] = feeder.id
+				labels[#labels + 1] = card_label(feeder)
+				used_ids[feeder.id] = true
+			end
+			if ok then
+				local play_ids = {}
+				for _, c in ipairs(snapshot.hand or {}) do
+					if used_ids[c.id] and #play_ids < 5 then
+						play_ids[#play_ids + 1] = c.id
+					end
+				end
+				if #play_ids >= req then
+					best_rank_sum = rank_sum
+					best_sim = {
+						key = spec.key,
+						name = T(spec.name_key),
+						targets = targets,
+						target_labels = table.concat(labels, ", "),
+						play = play_ids,
+						snapshot = snapshot_with_mutations(snapshot, mutations),
+					}
+				end
+			end
+		end
+	end
+	return best_sim
+end
+
 -- Build simulation candidate for Death. In the game the LEFT selected card becomes a copy of the
 -- RIGHT one, so the recipient has to sit to the left of the donor in hand.
-local function build_death_sim(spec, snapshot, boss)
+local function is_held_donor(card, jokers)
+	if card.enh == "m_steel" then return true end
+	if card.rank == 13 and has_joker(jokers, "j_baron") then return true end
+	if card.rank == 12 and has_joker(jokers, "j_shoot_the_moon") then return true end
+	return false
+end
+
+local function build_death_sim(spec, snapshot, boss, best_play)
 	local candidates = {}
 	for idx, c in ipairs(snapshot.hand or {}) do
 		if not c.hidden and not c.debuff then
+			local held_bonus = is_held_donor(c, snapshot.jokers) and 6 or 0
 			candidates[#candidates + 1] = {
 				card = c,
 				idx = idx,
-				prio = play_target_priority(c, snapshot.jokers) + (c.enh == "m_glass" and 8 or 0) + (c.enh == "m_steel" and 6 or 0),
+				prio = play_target_priority(c, snapshot.jokers) + (c.enh == "m_glass" and 8 or 0) + held_bonus,
 			}
 		end
 	end
@@ -458,18 +582,45 @@ local function build_death_sim(spec, snapshot, boss)
 	end
 	mutations[recipient.id].__clear = clear
 
-	-- Assemble all cards matching donor rank (including the newly converted recipient).
+	-- Choose the simulated play: held-in-hand donors (e.g. Steel, Baron Kings) should stay in hand,
+	-- while played donors (e.g. Glass, Stone, regular ranks) are played together.
 	local play_ids = {}
-	for _, c in ipairs(snapshot.hand or {}) do
-		if (c.id == recipient.id or (not c.hidden and c.rank == donor.rank and c.enh ~= "m_stone")) and #play_ids < 5 then
-			play_ids[#play_ids + 1] = c.id
+	if is_held_donor(donor, snapshot.jokers) then
+		for _, id in ipairs(best_play or {}) do
+			if id ~= recipient.id and id ~= donor.id and #play_ids < 5 then
+				play_ids[#play_ids + 1] = id
+			end
+		end
+		if #play_ids == 0 then
+			local best_other = nil
+			for _, c in ipairs(snapshot.hand or {}) do
+				if c.id ~= recipient.id and c.id ~= donor.id and not c.hidden and not c.debuff then
+					if not best_other or (c.rank or 0) > (best_other.rank or 0) then
+						best_other = c
+					end
+				end
+			end
+			if best_other then play_ids[1] = best_other.id end
+		end
+	elseif donor.enh == "m_stone" then
+		for _, c in ipairs(snapshot.hand or {}) do
+			if (c.id == recipient.id or (not c.hidden and c.enh == "m_stone")) and #play_ids < 5 then
+				play_ids[#play_ids + 1] = c.id
+			end
+		end
+	else
+		for _, c in ipairs(snapshot.hand or {}) do
+			if (c.id == recipient.id or (not c.hidden and c.rank == donor.rank and c.enh ~= "m_stone")) and #play_ids < 5 then
+				play_ids[#play_ids + 1] = c.id
+			end
 		end
 	end
 	if boss and boss.must_five and #play_ids < 5 then
 		for _, c in ipairs(snapshot.hand or {}) do
 			local already = false
 			for _, pid in ipairs(play_ids) do if pid == c.id then already = true end end
-			if not already and not c.hidden and #play_ids < 5 then
+			local skip_held = is_held_donor(donor, snapshot.jokers) and (c.id == recipient.id or c.id == donor.id)
+			if not already and not skip_held and not c.hidden and #play_ids < 5 then
 				play_ids[#play_ids + 1] = c.id
 			end
 		end
@@ -518,23 +669,32 @@ function M.evaluate(snapshot, result, plan)
 
 	local candidates = {}
 	for _, spec in ipairs(unique_specs) do
-		local sim = nil
 		if spec.kind == "enhance_play" then
-			sim = build_enhance_play_sim(spec, snapshot, best_play)
+			local sim = build_enhance_play_sim(spec, snapshot, best_play)
+			if sim then candidates[#candidates + 1] = sim end
+			if spec.key == "c_lovers" then
+				for _, suit in ipairs({ "Spades", "Hearts", "Clubs", "Diamonds" }) do
+					local flush_sim = build_suit_sim(spec, snapshot, suit)
+					if flush_sim then candidates[#candidates + 1] = flush_sim end
+				end
+			end
 		elseif spec.kind == "enhance_held" then
-			sim = build_enhance_held_sim(spec, snapshot, best_play)
+			local sim = build_enhance_held_sim(spec, snapshot, best_play)
+			if sim then candidates[#candidates + 1] = sim end
 		elseif spec.kind == "stone_fill" then
-			sim = build_stone_fill_sim(spec, snapshot, best_play)
+			local sim = build_stone_fill_sim(spec, snapshot, best_play)
+			if sim then candidates[#candidates + 1] = sim end
 		elseif spec.kind == "suit" then
-			sim = build_suit_sim(spec, snapshot)
+			local sim = build_suit_sim(spec, snapshot)
+			if sim then candidates[#candidates + 1] = sim end
 		elseif spec.kind == "strength" then
-			sim = build_strength_sim(spec, snapshot, plan.boss)
+			local sim = build_strength_sim(spec, snapshot, plan.boss)
+			if sim then candidates[#candidates + 1] = sim end
+			local straight_sim = build_strength_straight_sim(spec, snapshot)
+			if straight_sim then candidates[#candidates + 1] = straight_sim end
 		elseif spec.kind == "death" then
-			sim = build_death_sim(spec, snapshot, plan.boss)
-		end
-
-		if sim then
-			candidates[#candidates + 1] = sim
+			local sim = build_death_sim(spec, snapshot, plan.boss, best_play)
+			if sim then candidates[#candidates + 1] = sim end
 		end
 	end
 
