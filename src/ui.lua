@@ -301,16 +301,23 @@ local function remember_position()
 end
 
 function M.refresh()
+	
+	if panel and panel.REMOVED then
+		panel = nil
+		layout_shown = nil
+		was_dragging = false
+	end
 	local state = MQOL.live.state()
 	local enabled = MQOL.settings.assist()
 	local mode = MQOL.settings.mode()
-	local selecting = G.STAGE == G.STAGES.RUN and G.STATE == G.STATES.SELECTING_HAND
+	local selecting = G.STAGE == G.STAGES.RUN and G.HUD ~= nil and G.STATE == G.STATES.SELECTING_HAND
 	local overlay_open = G.OVERLAY_MENU ~= nil
 	if not enabled or not selecting or overlay_open or state.status == "idle" then
 		destroy_panel()
 		clear_badges()
 		return
 	end
+
 
 	local reasons = reasons_for(state.result)
 	local has_discard = (mode ~= "classic" and state.discard ~= nil and state.discard.cards ~= nil and #state.discard.cards > 0)
