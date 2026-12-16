@@ -29,6 +29,8 @@ local OFFICIAL_TAROTS = {
 	c_world      = { kind = "suit", suit = "Spades",   max = 3, name_key = "tarot.c_world" },
 	c_strength   = { kind = "strength", max = 2, name_key = "tarot.c_strength" },
 	c_death      = { kind = "death",    max = 2, name_key = "tarot.c_death" },
+	c_hermit     = { kind = "economy",  name_key = "tarot.c_hermit" },
+	c_temperance = { kind = "economy",  name_key = "tarot.c_temperance" },
 }
 
 local function card_label(card)
@@ -134,6 +136,53 @@ local function held_target_priority(card, jokers)
 	if card.rank == 12 and has_joker(jokers, "j_shoot_the_moon") then p = p + 2.0 end
 	if card.enh ~= nil then p = p - 2.0 end
 	return p
+end
+
+-- Build simulation candidate for Hermit / Temperance when Bull or Bootstraps is active.
+local function build_economy_sim(spec, snapshot, best_play)
+	if not best_play or #best_play == 0 then return nil end
+	if not has_joker(snapshot.jokers, "j_bull") and not has_joker(snapshot.jokers, "j_bootstraps") then
+		return nil
+	end
+	local round = snapshot.round or {}
+	local cur_dollars = round.dollars or 0
+	local gain = 0
+	if spec.key == "c_hermit" then
+		gain = math.min(20, math.max(0, math.floor(cur_dollars)))
+	elseif spec.key == "c_temperance" then
+		local total_sell = 0
+		for _, j in ipairs(snapshot.jokers or {}) do
+			total_sell = total_sell + (j.sell or 0)
+		end
+		gain = math.min(50, math.max(0, total_sell))
+	end
+	if gain <= 0 then return nil end
+
+	local new_round = {}
+	for k, v in pairs(round) do new_round[k] = v end
+	new_round.dollars = cur_dollars + gain
+
+	return {
+		key = spec.key,
+		name = T(spec.name_key),
+		targets = {},
+		target_labels = "",
+		summary_override = T("tarot.use_now", T(spec.name_key), gain),
+		play = best_play,
+		snapshot = {
+			schema = snapshot.schema,
+			hand = snapshot.hand,
+			jokers = snapshot.jokers,
+			levels = snapshot.levels,
+			blind = snapshot.blind,
+			round = new_round,
+			deck = snapshot.deck,
+			vouchers = snapshot.vouchers,
+			consumables = snapshot.consumables,
+			lobby = snapshot.lobby,
+			options = { objective = "score", discards = false, seeded = false },
+		},
+	}
 end
 
 -- Build simulation candidate for Play Enhancement Tarots.
@@ -695,6 +744,9 @@ function M.evaluate(snapshot, result, plan)
 		elseif spec.kind == "death" then
 			local sim = build_death_sim(spec, snapshot, plan.boss, best_play)
 			if sim then candidates[#candidates + 1] = sim end
+		elseif spec.kind == "economy" then
+			local sim = build_economy_sim(spec, snapshot, best_play)
+			if sim then candidates[#candidates + 1] = sim end
 		end
 	end
 
@@ -740,7 +792,7 @@ function M.evaluate(snapshot, result, plan)
 							expected = exp,
 							floor = flr,
 							wins_blind = wins_blind,
-							summary = T("tarot.use", cand.name, cand.target_labels),
+							summary = cand.summary_override or T("tarot.use", cand.name, cand.target_labels),
 						}
 					end
 				end

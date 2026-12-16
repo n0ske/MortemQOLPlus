@@ -139,12 +139,18 @@ local function inspect_jokers(jokers, round)
 		trading = trading_joker ~= nil,
 		trading_dollars = trading_dollars,
 		discards_used = round and round.discards_used or 0,
+		round_hands = round and round.round_hands or 0,
 		mime_count = mime_count,
 		banner = has_joker(jokers, "j_banner") ~= nil,
 		mystic_summit = has_joker(jokers, "j_mystic_summit") ~= nil,
 		yorick_near = yorick_near,
 		pareidolia = has_joker(jokers, "j_pareidolia") ~= nil,
 		burnt = has_joker(jokers, "j_burnt") ~= nil,
+		dna = has_joker(jokers, "j_dna") ~= nil,
+		sixth_sense = has_joker(jokers, "j_sixth_sense") ~= nil,
+		superposition = has_joker(jokers, "j_superposition") ~= nil,
+		seance = has_joker(jokers, "j_seance") ~= nil,
+		vagabond = has_joker(jokers, "j_vagabond") ~= nil,
 
 		-- Hand-type jokers
 		duo = has_joker(jokers, "j_duo") ~= nil,
@@ -469,6 +475,12 @@ local function hold_retention_score(card, jflags, round, boss)
 	if jflags.mail and jflags.mail_rank and card.rank == jflags.mail_rank then
 		score = score - 2.5
 	end
+	if jflags.sixth_sense and (jflags.round_hands or 0) == 0 and card.rank == 6 then
+		score = score + 3.0
+	end
+	if jflags.superposition and card.rank == 14 then
+		score = score + 1.5
+	end
 	if jflags.hit_road and card.rank == 11 then
 		score = score - 2.0
 	end
@@ -511,8 +523,13 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 	if not plan or not plan.allow_eco_discard then return nil end
 
 	local best_money_eco = nil
+	local vagabond_cap = jflags.vagabond and ((round and round.dollars or 0) <= 4)
 	local function consider_money(cand)
-		if cand and (not best_money_eco or (cand.money_gain or 0) > (best_money_eco.money_gain or 0)) then
+		if not cand then return end
+		if vagabond_cap and ((round and round.dollars or 0) + (cand.money_gain or 0) > 4) then
+			return
+		end
+		if not best_money_eco or (cand.money_gain or 0) > (best_money_eco.money_gain or 0) then
 			best_money_eco = cand
 		end
 	end
@@ -696,11 +713,25 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 	return nil
 end
 
--- Pick up to `max_count` cards not in `keep_set` with lowest retention score.
+	-- Pick up to `max_count` cards not in `keep_set` with lowest retention score.
 local function select_trash_cards(hand, keep_set, max_count, jflags, round, boss)
+	local dna_protect_id = nil
+	if jflags and jflags.dna and (jflags.round_hands or 0) == 0 then
+		local best_kv = 2.0
+		for _, card in ipairs(hand) do
+			if not card.hidden and not is_card_debuffed(card, boss, jflags) then
+				local kv = hold_retention_score(card, jflags, round, boss)
+				if kv > best_kv then
+					best_kv = kv
+					dna_protect_id = card.id
+				end
+			end
+		end
+	end
+
 	local candidates = {}
 	for idx, card in ipairs(hand) do
-		if not keep_set[card.id] then
+		if not keep_set[card.id] and card.id ~= dna_protect_id then
 			candidates[#candidates + 1] = {
 				id = card.id,
 				idx = idx,
@@ -1200,6 +1231,137 @@ local function eval_rank_candidates(hand, deck_contents, deck_total, levels, bos
 	return candidates
 end
 
+-- Hybrid high-tier draws: Straight Flush, Flush Five, Flush House (missing 1 card).
+local function eval_combo_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers)
+	local candidates = {}
+	local req = jflags.four_fingers and 4 or 5
+	local suits = jflags.smeared and { "Red", "Black" } or { "Spades", "Hearts", "Clubs", "Diamonds" }
+
+	local function allow_draw(eff_power, prob)
+		if cur_power <= 0 then return true end
+		return eff_power > cur_power * 1.05 and (prob * eff_power >= cur_power * 0.65)
+	end
+
+	-- 1. Straight Flush (missing 1 card of target suit)
+	if is_hand_allowed(boss, "Straight Flush") then
+		local power = hand_power(levels, "Straight Flush", jflags, consumables, vouchers)
+		local windows = straight_windows(req, jflags.shortcut)
+		for _, target_suit in ipairs(suits) do
+			local by_rank = {}
+			for _, card in ipairs(hand) do
+				if not card.hidden and card.enh ~= "m_stone" and card.rank >= 2 and card.rank <= 14 then
+					local b = suit_bucket(card, jflags.smeared)
+					if b == target_suit or b == "WILD" then
+						local prev = by_rank[card.rank]
+						if not prev or hold_retention_score(card, jflags, round, boss) > hold_retention_score(prev, jflags, round, boss) then
+							by_rank[card.rank] = card
+						end
+					end
+				end
+			end
+
+			local deck_rank_suit = {}
+			for _, grp in ipairs(deck_contents) do
+				if grp.enh ~= "m_stone" and grp.rank >= 2 and grp.rank <= 14 then
+					local b = suit_bucket(grp, jflags.smeared)
+					if (b == target_suit or b == "WILD") and not is_card_debuffed(grp, boss, jflags) then
+						deck_rank_suit[grp.rank] = (deck_rank_suit[grp.rank] or 0) + (grp.count or 0)
+					end
+				end
+			end
+
+			for _, win in ipairs(windows) do
+				local keep_set, missing_r, kept_syn, deb = {}, nil, 0.0, 0
+				local miss_count = 0
+				for _, r in ipairs(win) do
+					if by_rank[r] then
+						keep_set[by_rank[r].id] = true
+						kept_syn = kept_syn + card_play_bonus(by_rank[r], jflags, round, boss)
+						if is_card_debuffed(by_rank[r], boss, jflags) then deb = deb + 1 end
+					else
+						missing_r = r
+						miss_count = miss_count + 1
+					end
+				end
+				if miss_count == 1 and missing_r then
+					local outs = deck_rank_suit[missing_r] or 0
+					if outs >= 1 then
+						local ids, ret_cost = select_trash_cards(hand, keep_set, max_disc, jflags, round, boss)
+						local draw_n = boss.fixed_draw or #ids
+						local prob = hypergeom_at_least(deck_total, outs, draw_n, 1)
+						local eff_power = power * math.max(0.25, 1.0 - 0.22 * deb) * (1.0 + kept_syn * 0.14)
+						if allow_draw(eff_power, prob) and prob >= 0.08 and #ids > 0 then
+							candidates[#candidates + 1] = {
+								cards = ids,
+								target_hand = "Straight Flush",
+								target_label = T("discard.hand_suit", HAND_LABELS["Straight Flush"], SUIT_LABELS[target_suit] or target_suit),
+								probability = prob,
+								outs = outs,
+								draw_count = draw_n,
+								ev = prob * eff_power - ret_cost * (power * 0.04),
+							}
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- 2. Flush Five (4 of same rank & suit in hand, missing 1)
+	if is_hand_allowed(boss, "Flush Five") then
+		local power = hand_power(levels, "Flush Five", jflags, consumables, vouchers)
+		for _, target_suit in ipairs(suits) do
+			local by_rank = {}
+			for _, card in ipairs(hand) do
+				if not card.hidden and card.enh ~= "m_stone" and card.rank >= 2 and card.rank <= 14 then
+					local b = suit_bucket(card, jflags.smeared)
+					if b == target_suit or b == "WILD" then
+						by_rank[card.rank] = by_rank[card.rank] or {}
+						by_rank[card.rank][#by_rank[card.rank] + 1] = card
+					end
+				end
+			end
+			for r, grp_cards in pairs(by_rank) do
+				if #grp_cards == 4 then
+					local outs = 0
+					for _, grp in ipairs(deck_contents) do
+						if grp.enh ~= "m_stone" and grp.rank == r then
+							local b = suit_bucket(grp, jflags.smeared)
+							if b == target_suit or b == "WILD" then
+								outs = outs + (grp.count or 0)
+							end
+						end
+					end
+					if outs >= 1 then
+						local keep_set, kept_syn = {}, 0.0
+						for _, c in ipairs(grp_cards) do
+							keep_set[c.id] = true
+							kept_syn = kept_syn + card_play_bonus(c, jflags, round, boss)
+						end
+						local ids, ret_cost = select_trash_cards(hand, keep_set, max_disc, jflags, round, boss)
+						local draw_n = boss.fixed_draw or #ids
+						local prob = hypergeom_at_least(deck_total, outs, draw_n, 1)
+						local eff_power = power * (1.0 + kept_syn * 0.14)
+						if allow_draw(eff_power, prob) and prob >= 0.08 and #ids > 0 then
+							candidates[#candidates + 1] = {
+								cards = ids,
+								target_hand = "Flush Five",
+								target_label = T("discard.hand_suit", HAND_LABELS["Flush Five"], SUIT_LABELS[target_suit] or target_suit),
+								probability = prob,
+								outs = outs,
+								draw_count = draw_n,
+								ev = prob * eff_power - ret_cost * (power * 0.04),
+							}
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return candidates
+end
+
 function M.evaluate(snapshot, result, plan)
 	if not MQOL.settings.discard_enabled() then return nil end
 	if not snapshot or not plan then return nil end
@@ -1243,6 +1405,7 @@ function M.evaluate(snapshot, result, plan)
 		end
 	end
 
+	add_all(eval_combo_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
 	add_all(eval_flush_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
 	add_all(eval_straight_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))
 	add_all(eval_rank_candidates(hand, deck_contents, deck_total, levels, boss, jflags, round, max_disc, cur_power, consumables, vouchers))

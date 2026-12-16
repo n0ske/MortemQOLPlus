@@ -123,4 +123,36 @@ function M.build(state, mode, mismatches)
 	return text
 end
 
+-- Compact Balatro-Preview-style readout for the selected cards in Calc Only mode.
+function M.preview(state)
+	local format = MQOL.format
+	local label = T("preview.label")
+	local sel = state and state.selection
+	if not state or state.status == "unavailable" or not sel then
+		return { label = label, score = T("preview.none"), beats_blind = false }
+	end
+
+	local score_str
+	if sel.legal == false then
+		score_str = "0"
+	else
+		local range = format.range(sel.floor, sel.ceiling)
+		score_str = range or format.score(sel.expected)
+	end
+
+	local beats_blind = false
+	local snap = state.snapshot
+	if sel.legal ~= false and snap and snap.blind and snap.round then
+		local to_num = MQOL.planner and MQOL.planner.to_number or function(x, fb) return type(x) == "number" and x or (fb or 0) end
+		local target = to_num(snap.blind.target, 0)
+		local chips = to_num(snap.round.chips, 0)
+		local exp = to_num(sel.expected, 0)
+		if target > 0 and (chips + exp) >= target then
+			beats_blind = true
+		end
+	end
+
+	return { label = label, score = score_str, beats_blind = beats_blind }
+end
+
 return M

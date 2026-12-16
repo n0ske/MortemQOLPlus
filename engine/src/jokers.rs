@@ -560,8 +560,8 @@ fn joker_main(ctx: &mut ScoreCtx, t: usize) {
         "j_drivers_license" if j.num("driver_tally", 0.0) >= 16.0 => ctx.x_mult(j.extra(3.0)),
         "j_blackboard"
             if ctx.held.iter().all(|c| {
-                hand::flush_matches(c, "Clubs", &ctx.rules)
-                    || hand::flush_matches(c, "Spades", &ctx.rules)
+                hand::is_suit_bypass(c, "Clubs", true, &ctx.rules)
+                    || hand::is_suit_bypass(c, "Spades", true, &ctx.rules)
             }) =>
         {
             ctx.x_mult(j.extra(3.0))

@@ -232,6 +232,40 @@ do
   check(out ~= nil and out.targets[1] == 1 and #out.play == 5, "Strength: sube el 5 a 6 para completar Escalera")
 end
 
+-- Vagabond prevents money eco discards that push dollars > $4
+do
+  local hand = { card(1, 7, "Hearts"), card(2, 7, "Clubs"), card(3, 2, "Spades") }
+  local s = snap({
+    hand = hand,
+    jokers = {
+      { id = 1, key = "j_mail", ab = { extra = 5 } },
+      { id = 2, key = "j_vagabond", ab = {} },
+    },
+    round = { hands_left = 4, discards_left = 3, dollars = 2, chips = 0, mail_rank = 7, discards_used = 0 },
+    blind = { key = "bl_small", target = 300 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = {} },
+  })
+  local r = { best = { hand = "Pair", floor = 500, expected = 500, ceiling = 500, play = { 1, 2 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d == nil or d.target_hand ~= "j_mail", "Vagabond: evita descartes de dinero que pasen de $4")
+end
+
+-- Hermit with Bull simulates added dollars
+do
+  captured = {}
+  local hand = { card(1, 14, "Spades"), card(2, 14, "Hearts") }
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 1, key = "j_bull", ab = { extra = 2 } } },
+    round = { hands_left = 1, discards_left = 0, dollars = 20, chips = 0 },
+    consumables = { { key = "c_hermit" } },
+  })
+  local plan = { wins_guaranteed = false, remaining = 1e9, effective_hands = 1, on_pace = false, required_per_hand = 1 }
+  local out = MQOL.consumables.evaluate(s, { best = { play = { 1, 2 }, expected = 10 } }, plan)
+  check(out ~= nil and out.key == "c_hermit", "Hermit con Bull: simula la ganancia de dinero")
+  check(captured[1] and captured[1].snapshot.round.dollars == 40, "Hermit con Bull: suma $20 al snapshot simulado")
+end
+
 -- Discard advisor does not fail under The Mouth
 local ok, err = pcall(function()
   local hand = { card(1, 13, "Hearts"), card(2, 13, "Spades"), card(3, 4, "Clubs"), card(4, 7, "Diamonds"), card(5, 9, "Clubs"), card(6, 2, "Hearts"), card(7, 5, "Spades"), card(8, 11, "Clubs") }

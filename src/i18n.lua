@@ -6,6 +6,10 @@
 local M = {}
 
 local EN = {
+	-- HUD Preview (Calc Only)
+	["preview.label"] = "Est.",
+	["preview.none"] = "---",
+
 	-- Panel
 	["panel.percent"] = "%s of blind",
 	["panel.range"] = "Range %s",
@@ -145,6 +149,7 @@ local EN = {
 
 	-- Tarots
 	["tarot.use"] = "Use %s on %s",
+	["tarot.use_now"] = "Use %s (+$%d)",
 	["tarot.death_pair"] = "%s (left) -> %s (right)",
 	["tarot.c_justice"] = "Justice",
 	["tarot.c_empress"] = "The Empress",
@@ -159,9 +164,15 @@ local EN = {
 	["tarot.c_world"] = "The World",
 	["tarot.c_strength"] = "Strength",
 	["tarot.c_death"] = "Death",
+	["tarot.c_hermit"] = "The Hermit",
+	["tarot.c_temperance"] = "Temperance",
 }
 
 local ES = {
+	-- HUD Preview (Calc Only)
+	["preview.label"] = "Est.",
+	["preview.none"] = "---",
+
 	-- Panel
 	["panel.percent"] = "%s de la ciega",
 	["panel.range"] = "Rango %s",
@@ -301,6 +312,7 @@ local ES = {
 
 	-- Tarots
 	["tarot.use"] = "Usa %s en %s",
+	["tarot.use_now"] = "Usa %s (+$%d)",
 	["tarot.death_pair"] = "%s (izq) -> %s (der)",
 	["tarot.c_justice"] = "La Justicia",
 	["tarot.c_empress"] = "La Emperatriz",
@@ -315,6 +327,8 @@ local ES = {
 	["tarot.c_world"] = "El Mundo",
 	["tarot.c_strength"] = "La Fuerza",
 	["tarot.c_death"] = "La Muerte",
+	["tarot.c_hermit"] = "El Ermitaño",
+	["tarot.c_temperance"] = "La Templanza",
 }
 
 local STRINGS = { en = EN, es = ES }

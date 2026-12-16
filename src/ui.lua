@@ -11,6 +11,92 @@ local badge_signature = nil
 local badged = {}
 local layout_shown = nil
 
+local preview_text = {
+	label = "",
+	score = "",
+}
+local preview_shown = nil
+
+local function hud_preview_definition(visible)
+	local pad = visible and 0.05 or 0
+	local minh = visible and 0.42 or 0
+	local col = visible and G.C.DYN_UI.DARK or G.C.CLEAR
+	local lbl_scale = visible and 0.30 or 0
+	local scr_scale = visible and 0.36 or 0
+	return {
+		n = G.UIT.R,
+		config = { id = "mqol_hud_preview", align = "cm", colour = col, r = 0.1, padding = pad, minh = minh },
+		nodes = {
+			{
+				n = G.UIT.C,
+				config = { align = "cl", minw = 1.1 },
+				nodes = {
+					{
+						n = G.UIT.T,
+						config = {
+							id = "mqol_preview_label",
+							ref_table = preview_text,
+							ref_value = "label",
+							scale = lbl_scale,
+							colour = G.C.UI.TEXT_LIGHT,
+							shadow = true,
+						},
+					},
+				},
+			},
+			{
+				n = G.UIT.C,
+				config = { align = "cr", minw = 1.9 },
+				nodes = {
+					{
+						n = G.UIT.T,
+						config = {
+							id = "mqol_preview_score",
+							ref_table = preview_text,
+							ref_value = "score",
+							scale = scr_scale,
+							colour = G.C.GOLD,
+							shadow = true,
+						},
+					},
+				},
+			},
+		},
+	}
+end
+
+local function refresh_hud_preview(state, visible)
+	if not G or not G.HUD or not G.HUD.get_UIE_by_ID then return end
+	local row = G.HUD:get_UIE_by_ID("mqol_hud_preview")
+	if not row then return end
+
+	local p = visible and MQOL.panel_text.preview(state) or { label = "", score = "", beats_blind = false }
+	preview_text.label = p.label
+	preview_text.score = p.score
+
+	local score_node = G.HUD:get_UIE_by_ID("mqol_preview_score")
+	local label_node = G.HUD:get_UIE_by_ID("mqol_preview_label")
+	if score_node and score_node.config then
+		if not visible or p.score == MQOL.i18n.t("preview.none") then
+			score_node.config.colour = G.C.UI.TEXT_INACTIVE or G.C.GREY
+		elseif p.beats_blind then
+			score_node.config.colour = G.C.GREEN
+		else
+			score_node.config.colour = G.C.GOLD
+		end
+	end
+
+	if preview_shown ~= visible then
+		preview_shown = visible
+		row.config.colour = visible and G.C.DYN_UI.DARK or G.C.CLEAR
+		row.config.padding = visible and 0.05 or 0
+		row.config.minh = visible and 0.42 or 0
+		if label_node and label_node.config then label_node.config.scale = visible and 0.30 or 0 end
+		if score_node and score_node.config then score_node.config.scale = visible and 0.36 or 0 end
+		pcall(function() G.HUD:recalculate() end)
+	end
+end
+
 -- Text the panel's nodes read every frame.
 local text = {
 	hand = "",
@@ -315,8 +401,11 @@ function M.refresh()
 	if not enabled or not selecting or overlay_open or state.status == "idle" then
 		destroy_panel()
 		clear_badges()
+		refresh_hud_preview(state, false)
 		return
 	end
+
+	refresh_hud_preview(state, mode == "classic")
 
 
 	local reasons = reasons_for(state.result)
@@ -348,6 +437,19 @@ function M.init(mod)
 	end
 	G.FUNCS.mqol_mode_classic = function()
 		MQOL.settings.set_mode("classic")
+	end
+
+	if type(create_UIBox_HUD) == "function" then
+		local orig_create_UIBox_HUD = create_UIBox_HUD
+		function create_UIBox_HUD(...)
+			local hud = orig_create_UIBox_HUD(...)
+			if hud and hud.nodes and hud.nodes[1] and hud.nodes[1].nodes then
+				local visible = MQOL.settings.assist() and MQOL.settings.is_classic()
+				preview_shown = nil
+				table.insert(hud.nodes[1].nodes, 2, hud_preview_definition(visible))
+			end
+			return hud
+		end
 	end
 end
 

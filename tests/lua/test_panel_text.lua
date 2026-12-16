@@ -134,6 +134,25 @@ function tests.language_change_applies_at_once()
   eq(before, "Pair"); eq(after, "Pareja")
 end
 
+function tests.preview_formats_selection_and_range()
+  local empty = panel_text.preview(state({}, nil, "ready"))
+  eq(empty.label, "Est."); eq(empty.score, "---"); eq(empty.beats_blind, false)
+
+  local exact = panel_text.preview({
+    status = "ready",
+    selection = { expected = 350, floor = 350, ceiling = 350, legal = true },
+    snapshot = { blind = { target = 300 }, round = { chips = 0 } },
+  })
+  eq(exact.score, "350"); eq(exact.beats_blind, true)
+
+  local ranged = panel_text.preview({
+    status = "ready",
+    selection = { expected = 120, floor = 80, ceiling = 240, legal = true },
+    snapshot = { blind = { target = 300 }, round = { chips = 0 } },
+  })
+  eq(ranged.score, "80 - 240"); eq(ranged.beats_blind, false)
+end
+
 local failed, names = 0, {}
 for name in pairs(tests) do names[#names + 1] = name end
 table.sort(names)
