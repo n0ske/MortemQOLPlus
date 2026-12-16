@@ -1,5 +1,15 @@
 # Changelog / Cambios
 
+## 1.2.2
+
+### Added / Añadido
+- **Calc Only HUD preview (`Balatro-Preview` style):** displays the estimated score (and min-max range) of the selected cards directly under "Round score" in `G.HUD`, turning green only when an exact floor beats the remaining blind. / **Vista previa en HUD en modo Solo Calc (estilo `Balatro-Preview`):** muestra la puntuación estimada (y rango mín-máx) de las cartas seleccionadas debajo de "Puntuación de ronda", en verde solo cuando el mínimo exacto vence la ciega restante.
+- **Additional card & joker synergies:** Straight Flush and Flush Five discard draws, `DNA` best-card protection on first hand, `Sixth Sense` (`6` protection), `Superposition` (Ace priority), `Vagabond` (`<= $4` cap), and `The Hermit` / `Temperance` simulation with `Bull` / `Bootstraps`. / **Más sinergias de cartas y jokers:** robos de Escalera Color y Quintilla Color en descartes, protección de mejor carta para `DNA`, protección de `6` para `Sexto Sentido`, prioridad de Ases para `Superposición`, tope de `$4` para `Vagabundo`, y simulación de `El Ermitaño` / `La Templanza` con `Bull` / `Bootstraps`.
+
+### Fixed / Corregido
+- **Blackboard** now treats debuffed Wild cards held in hand as matching Clubs/Spades, matching Balatro's `bypass_debuff` behavior. / **Pizarra** ahora cuenta cartas Versátiles debilitadas en mano como Tréboles/Picas, igual que en Balatro.
+- **UI stability & polish:** prevented panel flickering while calculating, kept the Calc Only HUD row stable during hand plays, unified the single `Select Play` button color to blue, showed blind percentage in Money mode, and constrained row width (`maxw`) to avoid panel widening. / **Estabilidad y pulido visual:** eliminado el parpadeo del panel mientras calcula, fila del HUD estable al jugar manos, botón único `Elegir Jugada` en azul, porcentaje de ciega visible en modo Dinero y ancho máximo (`maxw`) para textos largos.
+
 ## 1.2.1
 
 ### Added / Añadido
