@@ -1,5 +1,10 @@
 # Changelog / Cambios
 
+## 1.2.3
+
+### Fixed / Corregido
+- **Calc Only (`Solo Calc`) mode:** hides the floating calculator panel and card/joker badges, and anchors the `Balatro-Preview`-style score row directly below the "Round score" (`chip_UI_count`) row in `G.HUD` without getting covered by the blind box. / **Modo `Solo Calc`:** oculta el panel flotante y las insignias sobre cartas/jokers, y ubica la fila de cálculo estimado estilo `Balatro-Preview` directamente debajo de "Puntuación de ronda" (`chip_UI_count`) en `G.HUD` sin quedar tapada por la caja de la ciega.
+
 ## 1.2.2
 
 ### Added / Añadido

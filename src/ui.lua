@@ -21,8 +21,6 @@ local function hud_preview_definition(visible)
 	local pad = visible and 0.05 or 0
 	local minh = visible and 0.42 or 0
 	local col = visible and G.C.DYN_UI.DARK or G.C.CLEAR
-	local lbl_scale = visible and 0.30 or 0
-	local scr_scale = visible and 0.36 or 0
 	return {
 		n = G.UIT.R,
 		config = { id = "mqol_hud_preview", align = "cm", colour = col, r = 0.1, padding = pad, minh = minh },
@@ -37,7 +35,7 @@ local function hud_preview_definition(visible)
 							id = "mqol_preview_label",
 							ref_table = preview_text,
 							ref_value = "label",
-							scale = lbl_scale,
+							scale = 0.30,
 							colour = G.C.UI.TEXT_LIGHT,
 							shadow = true,
 						},
@@ -54,7 +52,7 @@ local function hud_preview_definition(visible)
 							id = "mqol_preview_score",
 							ref_table = preview_text,
 							ref_value = "score",
-							scale = scr_scale,
+							scale = 0.36,
 							colour = G.C.GOLD,
 							shadow = true,
 						},
@@ -63,6 +61,27 @@ local function hud_preview_definition(visible)
 			},
 		},
 	}
+end
+
+local function has_ui_id(node, target_id)
+	if type(node) ~= "table" then return false end
+	if node.config and node.config.id == target_id then return true end
+	for _, child in ipairs(node.nodes or {}) do
+		if has_ui_id(child, target_id) then return true end
+	end
+	return false
+end
+
+local function insert_after_round_score(hud, preview_def)
+	local col = hud and hud.nodes and hud.nodes[1]
+	if type(col) ~= "table" or not col.nodes then return false end
+	for i, row in ipairs(col.nodes) do
+		if has_ui_id(row, "chip_UI_count") then
+			table.insert(col.nodes, i + 1, preview_def)
+			return true
+		end
+	end
+	return false
 end
 
 local function refresh_hud_preview(state, visible)
@@ -75,7 +94,6 @@ local function refresh_hud_preview(state, visible)
 	preview_text.score = p.score
 
 	local score_node = G.HUD:get_UIE_by_ID("mqol_preview_score")
-	local label_node = G.HUD:get_UIE_by_ID("mqol_preview_label")
 	if score_node and score_node.config then
 		if not visible or p.score == MQOL.i18n.t("preview.none") then
 			score_node.config.colour = G.C.UI.TEXT_INACTIVE or G.C.GREY
@@ -91,8 +109,6 @@ local function refresh_hud_preview(state, visible)
 		row.config.colour = visible and G.C.DYN_UI.DARK or G.C.CLEAR
 		row.config.padding = visible and 0.05 or 0
 		row.config.minh = visible and 0.42 or 0
-		if label_node and label_node.config then label_node.config.scale = visible and 0.30 or 0 end
-		if score_node and score_node.config then score_node.config.scale = visible and 0.36 or 0 end
 		pcall(function() G.HUD:recalculate() end)
 	end
 end
@@ -401,11 +417,18 @@ function M.refresh()
 	if not enabled or not selecting or overlay_open or state.status == "idle" then
 		destroy_panel()
 		clear_badges()
-		refresh_hud_preview(state, enabled and mode == "classic")
+		refresh_hud_preview(state, enabled and mode == "classic" and G.STAGE == G.STAGES.RUN)
 		return
 	end
 
-	refresh_hud_preview(state, mode == "classic")
+	if mode == "classic" then
+		destroy_panel()
+		clear_badges()
+		refresh_hud_preview(state, true)
+		return
+	end
+
+	refresh_hud_preview(state, false)
 
 	local reasons = reasons_for(state.result)
 	local has_discard = (mode ~= "classic" and state.discard ~= nil and state.discard.cards ~= nil and #state.discard.cards > 0)
@@ -445,10 +468,10 @@ function M.init(mod)
 		local orig_create_UIBox_HUD = create_UIBox_HUD
 		function create_UIBox_HUD(...)
 			local hud = orig_create_UIBox_HUD(...)
-			if hud and hud.nodes and hud.nodes[1] and hud.nodes[1].nodes then
+			if hud then
 				local visible = MQOL.settings.assist() and MQOL.settings.is_classic()
 				preview_shown = nil
-				table.insert(hud.nodes[1].nodes, 2, hud_preview_definition(visible))
+				insert_after_round_score(hud, hud_preview_definition(visible))
 			end
 			return hud
 		end
