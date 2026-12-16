@@ -142,14 +142,13 @@ function M.preview(state)
 
 	local beats_blind = false
 	local snap = state.snapshot
-	if sel.legal ~= false and snap and snap.blind and snap.round then
+	local exact = not (sel.approximate and #sel.approximate > 0)
+	if sel.legal ~= false and exact and snap and snap.blind and snap.round then
 		local to_num = MQOL.planner and MQOL.planner.to_number or function(x, fb) return type(x) == "number" and x or (fb or 0) end
 		local target = to_num(snap.blind.target, 0)
 		local chips = to_num(snap.round.chips, 0)
-		local exp = to_num(sel.expected, 0)
-		if target > 0 and (chips + exp) >= target then
-			beats_blind = true
-		end
+		local sure = to_num(sel.floor, to_num(sel.expected, 0))
+		beats_blind = target > 0 and (chips + sure) >= target
 	end
 
 	return { label = label, score = score_str, beats_blind = beats_blind }

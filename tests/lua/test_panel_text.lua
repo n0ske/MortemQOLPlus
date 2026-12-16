@@ -147,10 +147,17 @@ function tests.preview_formats_selection_and_range()
 
   local ranged = panel_text.preview({
     status = "ready",
-    selection = { expected = 120, floor = 80, ceiling = 240, legal = true },
+    selection = { expected = 350, floor = 80, ceiling = 600, legal = true },
     snapshot = { blind = { target = 300 }, round = { chips = 0 } },
   })
-  eq(ranged.score, "80 - 240"); eq(ranged.beats_blind, false)
+  eq(ranged.score, "80 - 600"); eq(ranged.beats_blind, false)
+
+  local approx = panel_text.preview({
+    status = "ready",
+    selection = { expected = 500, floor = 500, ceiling = 500, legal = true, approximate = { "lobby" } },
+    snapshot = { blind = { target = 300 }, round = { chips = 0 } },
+  })
+  eq(approx.beats_blind, false)
 end
 
 local failed, names = 0, {}

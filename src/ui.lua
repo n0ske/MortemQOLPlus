@@ -114,7 +114,7 @@ local text = {
 local function line(key, scale, colour)
 	return {
 		n = G.UIT.R,
-		config = { align = "cm", minh = 0.05 + scale },
+		config = { align = "cm", minh = 0.05 + scale, maxw = PANEL_WIDTH - 0.2 },
 		nodes = { { n = G.UIT.T, config = { ref_table = text, ref_value = key, scale = scale, colour = colour, shadow = true } } },
 	}
 end
@@ -187,7 +187,7 @@ local function action_buttons(has_discard)
 		nodes = {
 			{
 				n = G.UIT.C,
-				config = { align = "cm", button = "mqol_select", colour = G.C.RED, r = 0.1, padding = 0.08, minw = 1.8, hover = true, shadow = true },
+				config = { align = "cm", button = "mqol_select", colour = G.C.BLUE, r = 0.1, padding = 0.08, minw = 1.8, hover = true, shadow = true },
 				nodes = { { n = G.UIT.T, config = { text = MQOL.i18n.t("ui.select_play"), scale = 0.34, colour = G.C.UI.TEXT_LIGHT, shadow = true } } },
 			},
 		},
@@ -207,7 +207,7 @@ local function panel_definition(reasons, mode, has_discard)
 	add(line("hand", 0.34, G.C.UI.TEXT_LIGHT))
 	add(line("score", mode == "money" and 0.34 or 0.48, G.C.GOLD))
 	add(line("range", 0.28, G.C.UI.TEXT_LIGHT))
-	if mode ~= "money" then add(line("percent", 0.28, G.C.UI.TEXT_LIGHT)) end
+	add(line("percent", 0.28, G.C.UI.TEXT_LIGHT))
 	if mode ~= "classic" then
 		add(line("tactic", 0.28, { 0.45, 0.85, 1, 1 }))
 	end
@@ -401,19 +401,21 @@ function M.refresh()
 	if not enabled or not selecting or overlay_open or state.status == "idle" then
 		destroy_panel()
 		clear_badges()
-		refresh_hud_preview(state, false)
+		refresh_hud_preview(state, enabled and mode == "classic")
 		return
 	end
 
 	refresh_hud_preview(state, mode == "classic")
 
-
 	local reasons = reasons_for(state.result)
 	local has_discard = (mode ~= "classic" and state.discard ~= nil and state.discard.cards ~= nil and #state.discard.cards > 0)
-	local layout_key = MQOL.i18n.language() .. "|" .. mode .. "|" .. tostring(has_discard) .. "|" .. (reasons and table.concat(reasons, "|") or "")
-	if not panel or layout_key ~= layout_shown then
+	local base_key = MQOL.i18n.language() .. "|" .. mode
+	local extra_key = tostring(has_discard) .. "|" .. (reasons and table.concat(reasons, "|") or "")
+	local settled = state.status ~= "calculating"
+	if not panel or panel.mqol_base ~= base_key or (settled and panel.mqol_extra ~= extra_key) then
 		create_panel(reasons, mode, has_discard)
-		layout_shown = layout_key
+		panel.mqol_base, panel.mqol_extra = base_key, extra_key
+		layout_shown = base_key .. "|" .. extra_key
 	end
 
 	set_text(state, mode)
