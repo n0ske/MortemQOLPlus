@@ -191,6 +191,9 @@ pub struct Round {
     /// The hand The Ox punishes.
     #[serde(default)]
     pub most_played: String,
+    /// Rich get Richer challenge: chips cannot exceed current dollars.
+    #[serde(default)]
+    pub chips_cap: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

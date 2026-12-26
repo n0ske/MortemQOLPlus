@@ -153,6 +153,7 @@ function M.build()
   local usage = game.consumeable_usage_total or {}
   local blind = game.blind or {}
   local blind_config = blind.config and blind.config.blind or {}
+  local modifiers = game.modifiers or {}
   local back = game.selected_back and game.selected_back.effect and game.selected_back.effect.center or {}
   return {
     schema = SCHEMA,
@@ -174,6 +175,8 @@ function M.build()
       castle_suit = castle.suit or "",
       mail_rank = mail.id or 0,
       discards_used = round.discards_used or 0,
+      discard_cost = modifiers.discard_cost or 0,
+      chips_cap = modifiers.chips_cap and true or false,
       hands_played = game.hands_played or 0,
       round_hands = round.hands_played or 0,
       tarot_used = usage.tarot or 0,

@@ -408,6 +408,9 @@ fn run(
         ctx.chips = half;
         ctx.mult = half;
     }
+    if s.round.chips_cap {
+        ctx.chips = ctx.chips.min(ctx.dollars.max(0.0));
+    }
     Expected { score: ctx.chips * ctx.mult, money: ctx.dollars - s.round.dollars }
 }
 

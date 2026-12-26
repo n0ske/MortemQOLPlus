@@ -266,6 +266,21 @@ do
   check(captured[1] and captured[1].snapshot.round.dollars == 40, "Hermit con Bull: suma $20 al snapshot simulado")
 end
 
+-- Golden Needle: discard_cost reduces net money_gain of eco discards
+do
+  local hand = { card(1, 7, "Hearts"), card(2, 2, "Spades") }
+  local s = snap({
+    hand = hand,
+    jokers = { { id = 1, key = "j_mail", ab = { extra = 5 } } },
+    round = { hands_left = 1, discards_left = 3, dollars = 4, chips = 0, mail_rank = 7, discards_used = 0, discard_cost = 1 },
+    blind = { key = "bl_small", target = 300 },
+    deck = { remaining = 30, total = 52, starting = 52, contents = {} },
+  })
+  local r = { best = { hand = "High Card", floor = 500, expected = 500, ceiling = 500, play = { 1 } }, approximate = {} }
+  local d = MQOL.discard.evaluate(s, r, MQOL.planner.evaluate(s, r, "win"))
+  check(d ~= nil and d.money_gain == 4, "Golden Needle: descuenta discard_cost ($1) de Mail-In Rebate")
+end
+
 -- Discard advisor does not fail under The Mouth
 local ok, err = pcall(function()
   local hand = { card(1, 13, "Hearts"), card(2, 13, "Spades"), card(3, 4, "Clubs"), card(4, 7, "Diamonds"), card(5, 9, "Clubs"), card(6, 2, "Hearts"), card(7, 5, "Spades"), card(8, 11, "Clubs") }

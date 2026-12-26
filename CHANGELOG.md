@@ -1,5 +1,13 @@
 # Changelog / Cambios
 
+## 1.2.4
+
+### Added / Añadido
+- **Challenge Mode support:** modeled `chips_cap` (*Rich get Richer*, clamping chips to current dollars in the Rust engine) and `discard_cost` (*Golden Needle*, subtracting discard cost from economy discard net gain). / **Soporte para Desafíos:** modelados `chips_cap` (*El rico se hace más rico*, limitando fichas al dinero actual en el motor Rust) y `discard_cost` (*Aguja dorada*, descontando el costo por descarte en consejos de economía).
+
+### Fixed / Corregido
+- **Calc Only (`Solo Calc`) HUD preview:** walks the HUD tree recursively to find the `chip_UI_count` column and adds a standalone `UIBox` fallback so the estimated score always renders below "Round score" even if `create_UIBox_HUD` already ran or was wrapped by another mod. / **Vista previa en modo `Solo Calc`:** busca recursivamente la columna de `chip_UI_count` y añade un `UIBox` de respaldo para que el cálculo estimado aparezca siempre debajo de "Puntuación de ronda", incluso si `create_UIBox_HUD` ya se ejecutó o fue envuelto por otro mod.
+
 ## 1.2.3
 
 ### Fixed / Corregido

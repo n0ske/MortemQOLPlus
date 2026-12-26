@@ -120,6 +120,15 @@ fn plasma_balances() {
 }
 
 #[test]
+fn rich_get_richer_caps_chips_to_dollars() {
+    let mut v = snap_json("AS");
+    v["round"]["dollars"] = json!(5.0);
+    v["round"]["chips_cap"] = json!(true);
+    // High Card (5 chips + 11 Ace = 16 chips) capped to $5 * 1 mult = 5.
+    exact(&v, &[0], 5.0);
+}
+
+#[test]
 fn psychic_illegal_under_5() {
     let mut v = snap_json("AS");
     v["blind"]["key"] = json!("bl_psychic");

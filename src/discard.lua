@@ -524,12 +524,16 @@ local function eval_economy_discard(hand, jflags, round, plan, max_disc, boss)
 
 	local best_money_eco = nil
 	local vagabond_cap = jflags.vagabond and ((round and round.dollars or 0) <= 4)
+	local discard_cost = round and round.discard_cost or 0
 	local function consider_money(cand)
 		if not cand then return end
-		if vagabond_cap and ((round and round.dollars or 0) + (cand.money_gain or 0) > 4) then
+		local net_gain = (cand.money_gain or 0) - discard_cost
+		if net_gain <= 0 then return end
+		if vagabond_cap and ((round and round.dollars or 0) + net_gain > 4) then
 			return
 		end
-		if not best_money_eco or (cand.money_gain or 0) > (best_money_eco.money_gain or 0) then
+		if not best_money_eco or net_gain > (best_money_eco.money_gain or 0) then
+			cand.money_gain = net_gain
 			best_money_eco = cand
 		end
 	end

@@ -16,6 +16,8 @@ local preview_text = {
 	score = "",
 }
 local preview_shown = nil
+local preview_box = nil
+local hud_hooked = false
 
 local function hud_preview_definition(visible)
 	local pad = visible and 0.05 or 0
@@ -72,28 +74,84 @@ local function has_ui_id(node, target_id)
 	return false
 end
 
-local function insert_after_round_score(hud, preview_def)
-	local col = hud and hud.nodes and hud.nodes[1]
-	if type(col) ~= "table" or not col.nodes then return false end
-	for i, row in ipairs(col.nodes) do
-		if has_ui_id(row, "chip_UI_count") then
-			table.insert(col.nodes, i + 1, preview_def)
-			return true
+local function find_round_score_col(node)
+	if type(node) ~= "table" or not node.nodes then return nil end
+	if node.n == G.UIT.C then
+		for i, child in ipairs(node.nodes) do
+			if child.n == G.UIT.R and has_ui_id(child, "chip_UI_count") then
+				return node, i
+			end
 		end
 	end
-	return false
+	for _, child in ipairs(node.nodes) do
+		local col, idx = find_round_score_col(child)
+		if col then return col, idx end
+	end
+	return nil
+end
+
+local function insert_after_round_score(hud, preview_def)
+	local col, idx = find_round_score_col(hud)
+	if not col or not idx then return false end
+	table.insert(col.nodes, idx + 1, preview_def)
+	return true
+end
+
+local function ensure_hud_hook()
+	if hud_hooked or type(create_UIBox_HUD) ~= "function" then return end
+	hud_hooked = true
+	local orig_create_UIBox_HUD = create_UIBox_HUD
+	function create_UIBox_HUD(...)
+		local hud = orig_create_UIBox_HUD(...)
+		if hud then
+			local visible = MQOL.settings.assist() and MQOL.settings.is_classic()
+			preview_shown = nil
+			insert_after_round_score(hud, hud_preview_definition(visible))
+		end
+		return hud
+	end
+end
+
+local function destroy_preview_box()
+	if preview_box then preview_box:remove() end
+	preview_box = nil
+end
+
+local function refresh_fallback_preview(visible)
+	if not visible or not G or not G.HUD or not G.HUD.get_UIE_by_ID then
+		destroy_preview_box()
+		return
+	end
+	if preview_box and preview_box.REMOVED then preview_box = nil end
+	if not preview_box then
+		preview_box = UIBox({
+			definition = {
+				n = G.UIT.ROOT,
+				config = { align = "cm", colour = G.C.BLACK, r = 0.1, padding = 0.05, emboss = 0.05, minw = 3.1 },
+				nodes = { hud_preview_definition(true) },
+			},
+			config = { align = "cm", offset = { x = 0, y = 0 }, instance_type = "POPUP" },
+		})
+		preview_box.states.collide.can = false
+	end
+	local anchor = G.HUD:get_UIE_by_ID("chip_UI_count")
+	local x = G.HUD.T.x + (G.HUD.T.w - preview_box.T.w) * 0.5
+	local y = (anchor and anchor.T) and (anchor.T.y + anchor.T.h + 0.08) or (G.HUD.T.y + 3.4)
+	preview_box:hard_set_T(x, y, preview_box.T.w, preview_box.T.h)
 end
 
 local function refresh_hud_preview(state, visible)
-	if not G or not G.HUD or not G.HUD.get_UIE_by_ID then return end
-	local row = G.HUD:get_UIE_by_ID("mqol_hud_preview")
-	if not row then return end
+	if not G or not G.HUD or not G.HUD.get_UIE_by_ID then
+		destroy_preview_box()
+		return
+	end
 
 	local p = visible and MQOL.panel_text.preview(state) or { label = "", score = "", beats_blind = false }
 	preview_text.label = p.label
 	preview_text.score = p.score
 
-	local score_node = G.HUD:get_UIE_by_ID("mqol_preview_score")
+	local row = G.HUD:get_UIE_by_ID("mqol_hud_preview")
+	local score_node = row and G.HUD:get_UIE_by_ID("mqol_preview_score") or (preview_box and preview_box:get_UIE_by_ID("mqol_preview_score"))
 	if score_node and score_node.config then
 		if not visible or p.score == MQOL.i18n.t("preview.none") then
 			score_node.config.colour = G.C.UI.TEXT_INACTIVE or G.C.GREY
@@ -103,6 +161,12 @@ local function refresh_hud_preview(state, visible)
 			score_node.config.colour = G.C.GOLD
 		end
 	end
+
+	if not row then
+		refresh_fallback_preview(visible)
+		return
+	end
+	destroy_preview_box()
 
 	if preview_shown ~= visible then
 		preview_shown = visible
@@ -403,7 +467,7 @@ local function remember_position()
 end
 
 function M.refresh()
-	
+	ensure_hud_hook()
 	if panel and panel.REMOVED then
 		panel = nil
 		layout_shown = nil
@@ -464,18 +528,7 @@ function M.init(mod)
 		MQOL.settings.set_mode("classic")
 	end
 
-	if type(create_UIBox_HUD) == "function" then
-		local orig_create_UIBox_HUD = create_UIBox_HUD
-		function create_UIBox_HUD(...)
-			local hud = orig_create_UIBox_HUD(...)
-			if hud then
-				local visible = MQOL.settings.assist() and MQOL.settings.is_classic()
-				preview_shown = nil
-				insert_after_round_score(hud, hud_preview_definition(visible))
-			end
-			return hud
-		end
-	end
+	ensure_hud_hook()
 end
 
 return M
