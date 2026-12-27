@@ -154,7 +154,20 @@ function M.build()
   local blind = game.blind or {}
   local blind_config = blind.config and blind.config.blind or {}
   local modifiers = game.modifiers or {}
-  local back = game.selected_back and game.selected_back.effect and game.selected_back.effect.center or {}
+  local back_effect = game.selected_back and game.selected_back.effect or {}
+  local back = back_effect.center or {}
+  local back_cfg = back_effect.config or back.config or {}
+  local base_key = back.base_key or back.original_key or back_cfg.base_back or back.key or ""
+  local is_plasma = (base_key == "b_plasma") or (back_cfg.plasma == true) or (back.name == "Plasma Deck")
+  local back_traits = {
+    plasma = is_plasma,
+    green_eco = (base_key == "b_green") or (type(back_cfg.extra_hand_bonus) == "number" and back_cfg.extra_hand_bonus > 0) or (modifiers.no_interest == true),
+    tight_hands = (base_key == "b_black") or (type(back_cfg.hands) == "number" and back_cfg.hands < 0),
+    big_hand = (base_key == "b_painted") or (type(back_cfg.hand_size) == "number" and back_cfg.hand_size > 0),
+    telescope = (base_key == "b_nebula") or (game.used_vouchers and game.used_vouchers.v_telescope == true) or false,
+    ghost = (base_key == "b_ghost") or (type(back_cfg.spectral_rate) == "number" and back_cfg.spectral_rate > 0),
+    base_key = base_key,
+  }
   return {
     schema = SCHEMA,
     hand = map(G.hand and G.hand.cards, hand_card),
@@ -183,7 +196,8 @@ function M.build()
       most_played = round.most_played_poker_hand or "",
     },
     deck = {
-      back = back.key or "",
+      back = is_plasma and "b_plasma" or (back.key or ""),
+      back_traits = back_traits,
       -- Lengths only. These counts are visible to the player, and no card is read.
       remaining = G.deck and #G.deck.cards or 0,
       total = G.playing_cards and #G.playing_cards or 0,

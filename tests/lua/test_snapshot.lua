@@ -106,6 +106,20 @@ function tests.fields_map_from_game_state()
   assert(s.deck.back == "b_red" and s.lobby == false)
 end
 
+function tests.community_deck_detects_base_and_traits()
+  G = fake.new()
+  G.GAME.selected_back.effect = {
+    center = { key = "b_mod_ghost_plus", base_key = "b_ghost" },
+    config = { spectral_rate = 2, extra_hand_bonus = 1, plasma = true },
+  }
+  local s = MQOL.snapshot.build()
+  assert(s.deck.back == "b_plasma")
+  assert(s.deck.back_traits.base_key == "b_ghost")
+  assert(s.deck.back_traits.ghost == true)
+  assert(s.deck.back_traits.green_eco == true)
+  assert(s.deck.back_traits.plasma == true)
+end
+
 function tests.enhancement_edition_seal_and_perma()
   G = fake.new()
   local c = G.hand.cards[1]

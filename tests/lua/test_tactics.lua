@@ -281,6 +281,22 @@ do
   check(d ~= nil and d.money_gain == 4, "Golden Needle: descuenta discard_cost ($1) de Mail-In Rebate")
 end
 
+-- Community deck traits & dynamic two_suits/no_faces detection
+do
+  local s = snap({
+    hand = { card(1, 2, "Hearts"), card(2, 5, "Spades"), card(3, 8, "Hearts"), card(4, 10, "Spades") },
+    deck = {
+      back = "b_mod_custom",
+      remaining = 10, total = 14, starting = 14,
+      back_traits = { base_key = "b_ghost", ghost = true, green_eco = true },
+      contents = { { rank = 4, suit = "Hearts", count = 5 }, { rank = 7, suit = "Spades", count = 5 } },
+    },
+  })
+  local plan = MQOL.planner.evaluate(s, { best = { hand = "High Card", floor = 20, expected = 20, ceiling = 20, play = { 1 } }, approximate = {} }, "win")
+  check(plan.deck_profile.ghost == true and plan.deck_profile.green_eco == true, "Mazo comunidad: hereda ghost y green_eco")
+  check(plan.deck_profile.two_suits == true and plan.deck_profile.no_faces == true, "Mazo comunidad: detecta 2 palos y sin figuras dinámicamente")
+end
+
 -- Discard advisor does not fail under The Mouth
 local ok, err = pcall(function()
   local hand = { card(1, 13, "Hearts"), card(2, 13, "Spades"), card(3, 4, "Clubs"), card(4, 7, "Diamonds"), card(5, 9, "Clubs"), card(6, 2, "Hearts"), card(7, 5, "Spades"), card(8, 11, "Clubs") }

@@ -156,6 +156,44 @@ local function safe_score_from(result)
 	return safe, expected, ceiling
 end
 
+local function resolve_deck_profile(snapshot)
+	local deck = snapshot.deck or {}
+	local traits = deck.back_traits or {}
+	local base_key = (traits.base_key and traits.base_key ~= "") and traits.base_key or (deck.back or "")
+	local base = DECK_PROFILES[deck.back or ""] or DECK_PROFILES[base_key] or {}
+	local profile = {}
+	for k, v in pairs(base) do profile[k] = v end
+	for _, flag in ipairs({ "plasma", "green_eco", "tight_hands", "big_hand", "telescope", "ghost" }) do
+		if traits[flag] then profile[flag] = true end
+	end
+
+	-- Infer two_suits / no_faces dynamically for community decks that customize starting cards.
+	if not profile.two_suits or not profile.no_faces then
+		local suits, has_face, total = {}, false, 0
+		for _, c in ipairs(snapshot.hand or {}) do
+			if not c.hidden and c.enh ~= "m_stone" then
+				total = total + 1
+				if c.suit and c.suit ~= "" then suits[c.suit] = true end
+				if c.rank and c.rank >= 11 and c.rank <= 13 then has_face = true end
+			end
+		end
+		for _, g in ipairs(deck.contents or {}) do
+			if g.enh ~= "m_stone" and (g.count or 0) > 0 then
+				total = total + (g.count or 0)
+				if g.suit and g.suit ~= "" then suits[g.suit] = true end
+				if g.rank and g.rank >= 11 and g.rank <= 13 then has_face = true end
+			end
+		end
+		if total >= 10 then
+			local suit_count = 0
+			for _ in pairs(suits) do suit_count = suit_count + 1 end
+			if suit_count > 0 and suit_count <= 2 then profile.two_suits = true end
+			if not has_face then profile.no_faces = true end
+		end
+	end
+	return profile
+end
+
 function M.evaluate(snapshot, result, mode)
 	snapshot = snapshot or {}
 	mode = mode or MQOL.settings.mode()
@@ -163,7 +201,7 @@ function M.evaluate(snapshot, result, mode)
 	local round = snapshot.round or {}
 	local blind = snapshot.blind or {}
 	local deck = snapshot.deck or {}
-	local deck_profile = DECK_PROFILES[deck.back or ""] or {}
+	local deck_profile = resolve_deck_profile(snapshot)
 	local boss = inspect_boss(snapshot)
 
 	local target = M.to_number(blind.target, 0)
