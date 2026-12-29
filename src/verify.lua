@@ -23,7 +23,20 @@ local function is_infinite(x)
   return x == "naneinf" or (type(x) == "number" and (x ~= x or x == math.huge or x == -math.huge))
 end
 
+local function plain_num(x)
+  if type(x) == "number" then return x end
+  if type(x) == "table" and type(x.to_number) == "function" then
+    local ok, num = pcall(function() return x:to_number() end)
+    if ok and type(num) == "number" then return num end
+  elseif type(x) == "table" and type(to_number) == "function" and (x.array ~= nil or (x.m ~= nil and x.e ~= nil)) then
+    local ok, num = pcall(to_number, x)
+    if ok and type(num) == "number" then return num end
+  end
+  return x
+end
+
 local function compare_values(prediction, actual)
+  actual = plain_num(actual)
   if prediction.expected == "naneinf" then
     return is_infinite(actual) and "match" or "mismatch"
   end
@@ -76,7 +89,7 @@ function M.before_play()
         snapshot = snapshot,
         play = play,
         prediction = MQOL.json.decode(json),
-        balance = G.GAME.dollars,
+        balance = plain_num(G.GAME.dollars),
       }
     end
   end)
@@ -112,7 +125,7 @@ function M.tick()
     and (G.STATE == G.STATES.DRAW_TO_HAND or G.STATE == G.STATES.NEW_ROUND)
   if not finished then return end
   pcall(function()
-    local actual = G.GAME.dollars - entry.balance
+    local actual = plain_num(G.GAME.dollars) - plain_num(entry.balance)
     local outcome = M.compare_money(entry.prediction, actual)
     counts[outcome] = counts[outcome] + 1
     local wrong = outcome == "mismatch"

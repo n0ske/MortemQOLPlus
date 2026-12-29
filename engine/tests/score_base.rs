@@ -129,6 +129,24 @@ fn rich_get_richer_caps_chips_to_dollars() {
 }
 
 #[test]
+fn cryptid_editions_score_correctly() {
+    let mut v = snap_json("AS");
+    v["hand"][0]["ed"] = json!("e_cry_mosaic");
+    // High Card: (5 + 11) * 2.5 chips * 1 mult = 40.
+    exact(&v, &[0], 40.0);
+
+    let mut v2 = snap_json("AS");
+    v2["hand"][0]["ed"] = json!("e_cry_jolly");
+    // (5 + 11) * (1 + 8) = 144.
+    exact(&v2, &[0], 144.0);
+
+    let mut v3 = snap_json("AS");
+    v3["hand"][0]["ed"] = json!("e_cry_fragile");
+    // (5 + 11) * (1 * 3) = 48.
+    exact(&v3, &[0], 48.0);
+}
+
+#[test]
 fn psychic_illegal_under_5() {
     let mut v = snap_json("AS");
     v["blind"]["key"] = json!("bl_psychic");

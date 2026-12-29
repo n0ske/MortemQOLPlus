@@ -184,7 +184,18 @@ impl Scored {
 
 const KNOWN_ENHANCEMENTS: [&str; 8] =
     ["m_bonus", "m_mult", "m_wild", "m_glass", "m_steel", "m_stone", "m_gold", "m_lucky"];
-const KNOWN_EDITIONS: [&str; 4] = ["e_foil", "e_holo", "e_polychrome", "e_negative"];
+const KNOWN_EDITIONS: [&str; 10] = [
+    "e_foil",
+    "e_holo",
+    "e_polychrome",
+    "e_negative",
+    "e_cry_mosaic",
+    "e_cry_jolly",
+    "e_cry_fragile",
+    "e_cry_golden",
+    "e_cry_astral",
+    "e_cry_noisy",
+];
 const KNOWN_SEALS: [&str; 4] = ["Red", "Blue", "Gold", "Purple"];
 
 fn push_unique(tags: &mut Vec<String>, tag: String) {
@@ -250,6 +261,19 @@ fn apply_edition(ctx: &mut ScoreCtx, ed: Option<&str>) {
         Some("e_foil") => ctx.chips += 50.0,
         Some("e_holo") => ctx.mult += 10.0,
         Some("e_polychrome") => ctx.mult *= 1.5,
+        Some("e_cry_mosaic") => ctx.chips *= 2.5,
+        Some("e_cry_jolly") => ctx.mult += 8.0,
+        Some("e_cry_fragile") => ctx.mult *= 3.0,
+        Some("e_cry_golden") => ctx.dollars += 2.0,
+        Some("e_cry_astral") => {
+            if ctx.mult > 0.0 {
+                ctx.mult = ctx.mult.powf(1.1);
+            }
+        }
+        Some("e_cry_noisy") => {
+            ctx.chips += ctx.chance.pick(0.0, 150.0);
+            ctx.mult += ctx.chance.pick(0.0, 30.0);
+        }
         _ => {}
     }
 }

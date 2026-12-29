@@ -120,6 +120,23 @@ function tests.community_deck_detects_base_and_traits()
   assert(s.deck.back_traits.plasma == true)
 end
 
+function tests.talisman_bignum_tables_are_unwrapped()
+  G = fake.new()
+  local function big(n)
+    return { array = { n }, sign = 1, to_number = function() return n end }
+  end
+  G.GAME.blind.chips = big(1200)
+  G.GAME.dollars = big(25)
+  G.GAME.chips = big(300)
+  G.GAME.hands.Pair.chips = big(45)
+  G.GAME.hands.Pair.mult = big(6)
+  G.jokers.cards[1] = fake.joker(9, "j_joker", { mult = big(12), huge = big(math.huge) })
+  local s = MQOL.snapshot.build()
+  assert(s.blind.target == 1200 and s.round.dollars == 25 and s.round.chips == 300)
+  assert(s.levels.Pair.chips == 45 and s.levels.Pair.mult == 6)
+  assert(s.jokers[1].ab.mult == 12 and s.jokers[1].ab.huge == "naneinf")
+end
+
 function tests.enhancement_edition_seal_and_perma()
   G = fake.new()
   local c = G.hand.cards[1]

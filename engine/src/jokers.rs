@@ -593,7 +593,20 @@ fn apply_joker_edition(ctx: &mut ScoreCtx, ed: Option<&str>, pre: bool) {
     match (ed, pre) {
         (Some("e_foil"), true) => ctx.chips += 50.0,
         (Some("e_holo"), true) => ctx.mult += 10.0,
+        (Some("e_cry_jolly"), true) => ctx.mult += 8.0,
+        (Some("e_cry_golden"), true) => ctx.dollars += 2.0,
+        (Some("e_cry_noisy"), true) => {
+            ctx.chips += ctx.chance.pick(0.0, 150.0);
+            ctx.mult += ctx.chance.pick(0.0, 30.0);
+        }
         (Some("e_polychrome"), false) => ctx.mult *= 1.5,
+        (Some("e_cry_mosaic"), false) => ctx.chips *= 2.5,
+        (Some("e_cry_fragile"), false) => ctx.mult *= 3.0,
+        (Some("e_cry_astral"), false) => {
+            if ctx.mult > 0.0 {
+                ctx.mult = ctx.mult.powf(1.1);
+            }
+        }
         _ => {}
     }
 }

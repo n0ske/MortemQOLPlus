@@ -365,9 +365,13 @@ local function card_play_bonus(card, jflags, round, boss)
 		bonus = bonus + 0.7 * triggers
 	end
 
-	if card.ed == "e_polychrome" then
+	if card.ed == "e_polychrome" or card.ed == "e_cry_mosaic" or card.ed == "e_cry_fragile" then
 		bonus = bonus + 2.2
-	elseif card.ed == "e_holo" or card.ed == "e_foil" then
+	elseif card.ed == "e_cry_astral" then
+		bonus = bonus + 4.0
+	elseif card.ed == "e_cry_blurred" then
+		bonus = bonus + 2.0
+	elseif card.ed == "e_holo" or card.ed == "e_foil" or card.ed == "e_cry_jolly" or card.ed == "e_cry_golden" then
 		bonus = bonus + 1.0
 	end
 

@@ -5,10 +5,37 @@ local M = {}
 local SCHEMA = 1
 local MAX_DEPTH = 5
 
+-- Converts Talisman Big / OmegaNum tables and non-finite numbers into JSON-safe values.
+local function unwrap_number(value)
+  local kind = type(value)
+  if kind == "number" then
+    if value ~= value or value == math.huge or value == -math.huge then return "naneinf" end
+    return value
+  end
+  if kind == "table" then
+    local is_big = type(value.to_number) == "function"
+      or (type(to_number) == "function" and (value.array ~= nil or (value.m ~= nil and value.e ~= nil)))
+    if is_big then
+      local ok, num = pcall(function()
+        if type(value.to_number) == "function" then return value:to_number() end
+        return to_number(value)
+      end)
+      if ok and type(num) == "number" then
+        if num ~= num or num == math.huge or num == -math.huge then return "naneinf" end
+        return num
+      end
+      return "naneinf"
+    end
+  end
+  return nil
+end
+
 -- Copies ability values, dropping functions, userdata and cycles.
 local function sanitize(value, seen, depth)
+  local num = unwrap_number(value)
+  if num ~= nil then return num end
   local kind = type(value)
-  if kind == "number" or kind == "string" or kind == "boolean" then return value end
+  if kind == "string" or kind == "boolean" then return value end
   if kind ~= "table" or seen[value] or depth > MAX_DEPTH then return nil end
   seen[value] = true
   local out = {}
@@ -22,9 +49,12 @@ local function sanitize(value, seen, depth)
   return out
 end
 
--- Other mods can put anything in these fields.
+-- Other mods (including Talisman / Cryptid) can put BigNum tables or anything in these fields.
 local function number_or(value, default)
-  return type(value) == "number" and value or default
+  local num = unwrap_number(value)
+  if num == "naneinf" then return "naneinf" end
+  if type(num) == "number" then return num end
+  return default
 end
 
 local function edition_key(card)
@@ -38,9 +68,10 @@ local function hand_card(card)
   local center = card.config and card.config.center
   local ability = card.ability or {}
   local perma_x = number_or(ability.perma_x_mult, 0)
+  local perma_x_out = (perma_x == "naneinf" or (type(perma_x) == "number" and perma_x > 0)) and perma_x or 1
   return {
     id = card.sort_id,
-    rank = card.base and card.base.id or 0,
+    rank = number_or(card.base and card.base.id, 0),
     suit = card.base and card.base.suit or "",
     enh = center and center.set == "Enhanced" and center.key or nil,
     ed = edition_key(card),
@@ -48,7 +79,7 @@ local function hand_card(card)
     perma = {
       bonus = number_or(ability.perma_bonus, 0),
       mult = number_or(ability.perma_mult, 0),
-      x_mult = perma_x > 0 and perma_x or 1,
+      x_mult = perma_x_out,
     },
     debuff = card.debuff and true or false,
     forced = ability.forced_selection and true or false,
@@ -68,7 +99,7 @@ local function joker_card(card)
     ed = edition_key(card),
     debuff = card.debuff and true or false,
     hidden = false,
-    sell = card.sell_cost or 0,
+    sell = number_or(card.sell_cost, 0),
     ab = sanitize(card.ability or {}, {}, 1),
   }
 end
@@ -83,13 +114,13 @@ local function levels()
   local out = {}
   for name, h in pairs(G.GAME.hands or {}) do
     out[name] = {
-      level = h.level,
-      chips = h.chips,
-      mult = h.mult,
-      l_chips = h.l_chips,
-      l_mult = h.l_mult,
-      played = h.played or 0,
-      played_round = h.played_this_round or 0,
+      level = number_or(h.level, 1),
+      chips = number_or(h.chips, 0),
+      mult = number_or(h.mult, 1),
+      l_chips = number_or(h.l_chips, 0),
+      l_mult = number_or(h.l_mult, 0),
+      played = number_or(h.played, 0),
+      played_round = number_or(h.played_this_round, 0),
       visible = h.visible and true or false,
     }
   end
@@ -176,23 +207,23 @@ function M.build()
     blind = {
       key = blind_config.key or "",
       disabled = blind.disabled and true or false,
-      target = blind.chips or 0,
+      target = number_or(blind.chips, 0),
     },
     round = {
-      hands_left = round.hands_left or 0,
-      discards_left = round.discards_left or 0,
-      dollars = game.dollars or 0,
-      chips = game.chips or 0,
-      idol = { rank = idol.id or 0, suit = idol.suit or "" },
+      hands_left = number_or(round.hands_left, 0),
+      discards_left = number_or(round.discards_left, 0),
+      dollars = number_or(game.dollars, 0),
+      chips = number_or(game.chips, 0),
+      idol = { rank = number_or(idol.id, 0), suit = idol.suit or "" },
       ancient_suit = ancient.suit or "",
       castle_suit = castle.suit or "",
-      mail_rank = mail.id or 0,
-      discards_used = round.discards_used or 0,
-      discard_cost = modifiers.discard_cost or 0,
+      mail_rank = number_or(mail.id, 0),
+      discards_used = number_or(round.discards_used, 0),
+      discard_cost = number_or(modifiers.discard_cost, 0),
       chips_cap = modifiers.chips_cap and true or false,
-      hands_played = game.hands_played or 0,
-      round_hands = round.hands_played or 0,
-      tarot_used = usage.tarot or 0,
+      hands_played = number_or(game.hands_played, 0),
+      round_hands = number_or(round.hands_played, 0),
+      tarot_used = number_or(usage.tarot, 0),
       most_played = round.most_played_poker_hand or "",
     },
     deck = {
