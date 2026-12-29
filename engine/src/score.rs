@@ -265,11 +265,7 @@ fn apply_edition(ctx: &mut ScoreCtx, ed: Option<&str>) {
         Some("e_cry_jolly") => ctx.mult += 8.0,
         Some("e_cry_fragile") => ctx.mult *= 3.0,
         Some("e_cry_golden") => ctx.dollars += 2.0,
-        Some("e_cry_astral") => {
-            if ctx.mult > 0.0 {
-                ctx.mult = ctx.mult.powf(1.1);
-            }
-        }
+        Some("e_cry_astral") if ctx.mult > 0.0 => ctx.mult = ctx.mult.powf(1.1),
         Some("e_cry_noisy") => {
             ctx.chips += ctx.chance.pick(0.0, 150.0);
             ctx.mult += ctx.chance.pick(0.0, 30.0);

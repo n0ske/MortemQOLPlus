@@ -602,11 +602,7 @@ fn apply_joker_edition(ctx: &mut ScoreCtx, ed: Option<&str>, pre: bool) {
         (Some("e_polychrome"), false) => ctx.mult *= 1.5,
         (Some("e_cry_mosaic"), false) => ctx.chips *= 2.5,
         (Some("e_cry_fragile"), false) => ctx.mult *= 3.0,
-        (Some("e_cry_astral"), false) => {
-            if ctx.mult > 0.0 {
-                ctx.mult = ctx.mult.powf(1.1);
-            }
-        }
+        (Some("e_cry_astral"), false) if ctx.mult > 0.0 => ctx.mult = ctx.mult.powf(1.1),
         _ => {}
     }
 }
